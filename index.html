@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>韓語40音學習與手寫字帖</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC (繁體中文) 與 Noto Sans KR (韓文) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F5',
+            paperDark: '#F2EFE9',
+            indigoHan: '#2B4C7E',
+            indigoHanLight: '#3E65A0',
+            coralHan: '#E86A58',
+            coralHanLight: '#F48A7B',
+            ink: '#1E293B',
+            sage: '#2D6A4F',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            kr: ['"Noto Sans KR"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 基礎字體與背景設定 */
+    body {
+      background-color: #FAF8F5;
+      color: #1E293B;
+      font-family: 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 韓文字體專用類別 */
+    .font-hangul {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* 手寫畫布禁用觸控捲動，確保手機與平板手寫順暢 */
+    #writingCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2EFE9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Toast 提示動畫 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與整體學習進度列 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- 品牌標題 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigoHan text-white flex items-center justify-center font-hangul font-bold text-xl shadow-sm">
+          한
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-ink tracking-tight">韓語40音學習與手寫字帖</h1>
+          <p class="text-xs text-stone-500">聽讀發音 × 筆順技巧 × 螢幕描紅練習</p>
+        </div>
+      </div>
+
+      <!-- 整體進度條 -->
+      <div class="flex items-center gap-3 w-full sm:w-72">
+        <div class="flex-1">
+          <div class="flex justify-between items-center text-xs font-medium mb-1">
+            <span class="text-stone-600">學習熟練度</span>
+            <span id="progressText" class="text-indigoHan font-bold">0 / 40 (0%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-indigoHan to-coralHan rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區塊 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側欄位：40音分類導覽 (佔 5 欄) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col gap-4">
+        <!-- 分類頁籤 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2" role="tablist" aria-label="韓語40音分類">
+          <button data-tab="basicVowels" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
+            基本母音 <span class="opacity-75">(10)</span>
+          </button>
+          <button data-tab="compoundVowels" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
+            複合母音 <span class="opacity-75">(11)</span>
+          </button>
+          <button data-tab="basicConsonants" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
+            基本子音 <span class="opacity-75">(14)</span>
+          </button>
+          <button data-tab="doubleConsonants" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
+            雙子音 <span class="opacity-75">(5)</span>
+          </button>
+        </div>
+
+        <!-- 當前分類說明 -->
+        <div class="flex items-center justify-between text-xs text-stone-500 px-1">
+          <span id="categoryDesc">點選下方字卡開始學習與手寫練習</span>
+          <span class="flex items-center gap-1">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 已熟練
+          </span>
+        </div>
+
+        <!-- 字元卡片網格 -->
+        <div id="charGrid" class="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-2.5">
+          <!-- 由 JavaScript 動態生成 -->
+        </div>
+      </section>
+
+      <!-- 右側欄位：字音教學 + 手寫字帖畫布 (佔 7 欄) -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- 字音教學卡片 -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <!-- 左側：大字與拼音 -->
+            <div class="flex items-center gap-4">
+              <div id="displayChar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-paper border-2 border-indigoHan/20 flex items-center justify-center font-hangul text-5xl sm:text-6xl font-bold text-indigoHan shadow-inner select-none">
+                ㅏ
+              </div>
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span id="displayCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigoHan/10 text-indigoHan">基本母音</span>
+                  <span id="displayStrokes" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-600">2 畫</span>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                  <h2 id="displayRomaji" class="text-2xl sm:text-3xl font-bold text-ink tracking-wide">a</h2>
+                  <span id="displayMasteredBadge" class="hidden text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✓ 已熟練</span>
+                </div>
+                <p id="displayZhHint" class="text-sm text-stone-600 mt-1 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- 右側：發音控制區 -->
+            <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
+              <button id="speakBtn" class="flex-1 sm:flex-none w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white font-medium text-sm shadow-sm transition-all">
+                <!-- 喇叭圖示 SVG -->
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                </svg>
+                <span>聆聽發音</span>
+              </button>
+
+              <!-- 語速切換 -->
+              <div class="inline-flex rounded-xl bg-stone-100 p-1 text-xs font-medium border border-stone-200">
+                <button id="speedNormal" class="px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all">正常</button>
+                <button id="speedSlow" class="px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all">慢速</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 筆順提示與例字 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5 pt-4 border-t border-stone-100">
+            <!-- 筆順方向 -->
+            <div class="bg-paper rounded-xl p-3.5 border border-stone-200/70">
+              <div class="text-xs font-semibold text-stone-500 mb-1 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-coralHan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                </svg>
+                筆順方向提示
+              </div>
+              <p id="displayStrokeOrder" class="text-sm text-ink leading-relaxed"></p>
+            </div>
+
+            <!-- 相關例字 -->
+            <div class="bg-paper rounded-xl p-3.5 border border-stone-200/70 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-stone-500 mb-1">實用單字範例</div>
+                <div class="flex items-baseline gap-2">
+                  <span id="displayExampleWord" class="font-hangul text-lg font-bold text-indigoHan"></span>
+                  <span id="displayExampleRomaji" class="text-xs text-stone-500"></span>
+                </div>
+                <div id="displayExampleMeaning" class="text-sm text-stone-700"></div>
+              </div>
+              <button id="speakExampleBtn" title="朗讀例字" class="p-2.5 rounded-xl bg-white border border-stone-200 text-indigoHan hover:bg-indigoHan hover:text-white active:scale-95 transition-all shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 螢幕手寫字帖練習區 -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
+          <!-- 標題與顯示開關 -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-ink text-base">手寫字帖練習區</h3>
+              <span class="text-xs text-stone-400 hidden sm:inline">支援滑鼠 / 觸控螢幕 / 觸控筆</span>
+            </div>
+
+            <!-- 描紅與輔助線開關 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer bg-paper px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-700 select-none">
+                <input id="toggleTrace" type="checkbox" checked class="w-4 h-4 accent-indigoHan rounded cursor-pointer" />
+                <span>描紅字帖</span>
+              </label>
+
+              <select id="gridStyleSelect" class="bg-paper px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-700 outline-none focus:border-indigoHan cursor-pointer">
+                <option value="mi">米字格</option>
+                <option value="cross">十字虛線</option>
+                <option value="none">空白畫布</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 畫布容器 (保持正方形且響應式縮放) -->
+          <div class="w-full max-w-[380px] mx-auto aspect-square relative rounded-2xl overflow-hidden border-2 border-stone-300 bg-[#FFFEFC] shadow-inner">
+            <canvas id="writingCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- 筆刷工具列 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-paper p-3 rounded-xl border border-stone-200/80">
+            <!-- 筆刷顏色 -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-stone-500 font-medium mr-1">筆色</span>
+              <button data-color="#1E293B" title="墨黑" class="color-btn w-7 h-7 rounded-full bg-[#1E293B] ring-2 ring-offset-2 ring-indigoHan transition-transform hover:scale-110"></button>
+              <button data-color="#2B4C7E" title="韓風藍" class="color-btn w-7 h-7 rounded-full bg-[#2B4C7E] ring-offset-2 transition-transform hover:scale-110"></button>
+              <button data-color="#E86A58" title="珊瑚紅" class="color-btn w-7 h-7 rounded-full bg-[#E86A58] ring-offset-2 transition-transform hover:scale-110"></button>
+              <button data-color="#2D6A4F" title="松葉綠" class="color-btn w-7 h-7 rounded-full bg-[#2D6A4F] ring-offset-2 transition-transform hover:scale-110"></button>
+            </div>
+
+            <!-- 筆刷粗細 -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-stone-500 font-medium">粗細</span>
+              <input id="brushSize" type="range" min="4" max="24" value="12" class="w-24 sm:w-28 accent-indigoHan cursor-pointer" />
+              <span id="brushSizeVal" class="text-xs text-stone-600 font-mono w-5 text-right">12</span>
+            </div>
+
+            <!-- 復原與清除 -->
+            <div class="flex items-center gap-2 ml-auto sm:ml-0">
+              <button id="undoBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 active:scale-95 text-xs font-medium transition-all shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+                </svg>
+                復原
+              </button>
+              <button id="clearBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-coralHan/40 text-coralHan hover:bg-coralHan hover:text-white active:scale-95 text-xs font-medium transition-all shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                清除重寫
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部操作列：上一個 / 標記已熟練 / 下一個 -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+            <button id="prevBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+              </svg>
+              上一個
+            </button>
+
+            <button id="masterBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border">
+              <!-- 由 JS 動態更新狀態 -->
+            </button>
+
+            <button id="nextBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
+              下一個
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="text-center py-4 text-xs text-stone-400 border-t border-stone-200/60 mt-4">
+    韓語40音互動學習字帖 • 練習進度會自動儲存於您的瀏覽器中
+  </footer>
+
+  <!-- 輕量提示訊息 (Toast) 容器，取代 alert() -->
+  <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 韓語 40 音完整資料庫
+     * 包含：基本母音(10)、複合母音(11)、基本子音(14)、雙子音(5)
+     * =========================================================================
+     */
+    const KOREAN_DATA = {
+      basicVowels: {
+        label: '基本母音',
+        desc: '韓語最基礎的 10 個母音，由天(・)、地(ㅡ)、人(ㅣ)三要素構成。',
+        items: [
+          { char: 'ㅏ', speak: '아', romaji: 'a', zhHint: '近似中文「啊」，嘴巴自然張大發音。', strokes: 2, strokeOrder: '① 由上往下畫一豎 ② 由左往右畫一短橫', example: { word: '아이', romaji: 'a-i', meaning: '小孩' } },
+          { char: 'ㅑ', speak: '야', romaji: 'ya', zhHint: '近似中文「呀」(i + a 快速連讀)。', strokes: 3, strokeOrder: '① 由上往下畫一豎 ②③ 由左往右畫兩短橫', example: { word: '야구', romaji: 'ya-gu', meaning: '棒球' } },
+          { char: 'ㅓ', speak: '어', romaji: 'eo', zhHint: '近似中文「喔」，嘴巴微張、舌頭放平偏後。', strokes: 2, strokeOrder: '① 由左往右畫一短橫 ② 由上往下畫一豎', example: { word: '어머니', romaji: 'eo-meo-ni', meaning: '媽媽' } },
+          { char: 'ㅕ', speak: '여', romaji: 'yeo', zhHint: '近似中文「唷」(i + eo 快速連讀)。', strokes: 3, strokeOrder: '①② 由左往右畫兩短橫 ③ 由上往下畫一豎', example: { word: '여름', romaji: 'yeo-reum', meaning: '夏天' } },
+          { char: 'ㅗ', speak: '오', romaji: 'o', zhHint: '近似中文「歐」，嘴唇向前嘟圓。', strokes: 2, strokeOrder: '① 由上往下畫一短豎 ② 由左往右畫一長橫', example: { word: '오이', romaji: 'o-i', meaning: '小黃瓜' } },
+          { char: 'ㅛ', speak: '요', romaji: 'yo', zhHint: '近似中文「優」(i + o 連讀，嘴唇保持圓形)。', strokes: 3, strokeOrder: '①② 由上往下畫兩短豎 ③ 由左往右畫一長橫', example: { word: '요리', romaji: 'yo-ri', meaning: '料理' } },
+          { char: 'ㅜ', speak: '우', romaji: 'u', zhHint: '近似中文「烏」，嘴唇嘟起縮小。', strokes: 2, strokeOrder: '① 由左往右畫一長橫 ② 由上往下畫一短豎', example: { word: '우유', romaji: 'u-yu', meaning: '牛奶' } },
+          { char: 'ㅠ', speak: '유', romaji: 'yu', zhHint: '近似中文「優/由」(i + u 快速連讀)。', strokes: 3, strokeOrder: '① 由左往右畫一長橫 ②③ 由上往下畫兩短豎', example: { word: '유리', romaji: 'yu-ri', meaning: '玻璃' } },
+          { char: 'ㅡ', speak: '으', romaji: 'eu', zhHint: '嘴角向兩側拉平、上下牙齒微合，發出「額/資(不捲舌)」的母音。', strokes: 1, strokeOrder: '① 由左往右畫一長橫', example: { word: '으뜸', romaji: 'eu-tteum', meaning: '第一、最棒' } },
+          { char: 'ㅣ', speak: '이', romaji: 'i', zhHint: '近似中文「一」，嘴角向兩旁自然拉開。', strokes: 1, strokeOrder: '① 由上往下畫一長豎', example: { word: '이름', romaji: 'i-reum', meaning: '名字' } },
+        ]
+      },
+      compoundVowels: {
+        label: '複合母音',
+        desc: '由兩個以上的基本母音組合而成，共 11 個。',
+        items: [
+          { char: 'ㅐ', speak: '애', romaji: 'ae', zhHint: '近似英文 apple 的 a，嘴巴比 ㅔ 略張大。', strokes: 3, strokeOrder: '① 左豎 ② 中短橫 ③ 右豎', example: { word: '개미', romaji: 'gae-mi', meaning: '螞蟻' } },
+          { char: 'ㅒ', speak: '얘', romaji: 'yae', zhHint: '近似「耶」(i + ae 連讀)，現代韓語與 ㅖ 發音幾乎相同。', strokes: 4, strokeOrder: '① 左豎 ②③ 兩短橫 ④ 右豎', example: { word: '얘기', romaji: 'yae-gi', meaning: '故事、談話' } },
+          { char: 'ㅔ', speak: '에', romaji: 'e', zhHint: '近似中文「欸」，嘴型比 ㅐ 稍扁。', strokes: 3, strokeOrder: '① 短橫 ② 左豎 ③ 右豎', example: { word: '세수', romaji: 'se-su', meaning: '洗臉' } },
+          { char: 'ㅖ', speak: '예', romaji: 'ye', zhHint: '近似中文「耶」(i + e 快速連讀)。', strokes: 4, strokeOrder: '①② 兩短橫 ③ 左豎 ④ 右豎', example: { word: '예쁘다', romaji: 'ye-ppeu-da', meaning: '漂亮' } },
+          { char: 'ㅘ', speak: '와', romaji: 'wa', zhHint: '近似中文「哇」(ㅗ + ㅏ 快速連讀)。', strokes: 4, strokeOrder: '先寫 ㅗ (短豎、長橫)，再寫 ㅏ (豎、短橫)', example: { word: '과일', romaji: 'gwa-il', meaning: '水果' } },
+          { char: 'ㅙ', speak: '왜', romaji: 'wae', zhHint: '近似中文「喂」(ㅗ + ㅐ 快速連讀)。', strokes: 5, strokeOrder: '先寫 ㅗ，再寫 ㅐ', example: { word: '왜', romaji: 'wae', meaning: '為什麼' } },
+          { char: 'ㅚ', speak: '외', romaji: 'oe', zhHint: '近似中文「喂」(現代韓語發音接近 ㅙ 與 ㅞ)。', strokes: 3, strokeOrder: '先寫 ㅗ (短豎、長橫)，再寫右側長豎 ㅣ', example: { word: '외국', romaji: 'oe-guk', meaning: '外國' } },
+          { char: 'ㅝ', speak: '워', romaji: 'wo', zhHint: '近似中文「窩」(ㅜ + ㅓ 快速連讀)。', strokes: 4, strokeOrder: '先寫 ㅜ (長橫、短豎)，再寫 ㅓ (短橫、豎)', example: { word: '원', romaji: 'won', meaning: '韓元' } },
+          { char: 'ㅞ', speak: '웨', romaji: 'we', zhHint: '近似中文「喂」(ㅜ + ㅔ 快速連讀)。', strokes: 5, strokeOrder: '先寫 ㅜ，再寫 ㅔ', example: { word: '웨딩', romaji: 'we-ding', meaning: '婚禮' } },
+          { char: 'ㅟ', speak: '위', romaji: 'wi', zhHint: '近似中文「威」(ㅜ + ㅣ 快速連讀)。', strokes: 3, strokeOrder: '先寫 ㅜ (長橫、短豎)，再寫右側長豎 ㅣ', example: { word: '가위', romaji: 'ga-wi', meaning: '剪刀' } },
+          { char: 'ㅢ', speak: '의', romaji: 'ui', zhHint: '由 ㅡ 快速滑向 ㅣ 發音；作助詞時常唸作 ㅔ。', strokes: 2, strokeOrder: '① 先寫長橫 ㅡ ② 再寫右側長豎 ㅣ', example: { word: '의사', romaji: 'ui-sa', meaning: '醫生' } },
+        ]
+      },
+      basicConsonants: {
+        label: '基本子音',
+        desc: '14 個基本子音，字形仿照人類發音器官（舌、唇、齒、喉）的形狀。',
+        items: [
+          { char: 'ㄱ', speak: '기역', romaji: 'g / k', zhHint: '字首唸輕送氣 k，字中唸不送氣 g（近似注音ㄍ）。', strokes: 1, strokeOrder: '① 一筆完成：由左往右橫折往下', example: { word: '가방', romaji: 'ga-bang', meaning: '包包' } },
+          { char: 'ㄴ', speak: '니은', romaji: 'n', zhHint: '鼻音，近似注音「ㄋ」，舌尖輕抵上齒齦。', strokes: 1, strokeOrder: '① 一筆完成：由上往下豎折往右', example: { word: '나무', romaji: 'na-mu', meaning: '樹木' } },
+          { char: 'ㄷ', speak: '디귿', romaji: 'd / t', zhHint: '字首近似輕 t，字中近似注音「ㄉ」。', strokes: 2, strokeOrder: '① 上方一橫 ② 由上往下豎折往右', example: { word: '다리', romaji: 'da-ri', meaning: '橋 / 腿' } },
+          { char: 'ㄹ', speak: '리을', romaji: 'r / l', zhHint: '字首或母音間為彈舌 r，收尾音時近似英文 l。', strokes: 3, strokeOrder: '① 上方橫折往下 ② 中間一橫 ③ 下方豎折往右', example: { word: '라면', romaji: 'ra-myeon', meaning: '泡麵' } },
+          { char: 'ㅁ', speak: '미음', romaji: 'm', zhHint: '雙唇鼻音，近似注音「ㄇ」。', strokes: 3, strokeOrder: '① 左豎 ② 上橫折右豎 ③ 下橫封口', example: { word: '모자', romaji: 'mo-ja', meaning: '帽子' } },
+          { char: 'ㅂ', speak: '비읍', romaji: 'b / p', zhHint: '雙唇音，字首近似輕 p，字中近似注音「ㄅ」。', strokes: 4, strokeOrder: '① 左豎 ② 右豎 ③ 中橫 ④ 下橫', example: { word: '바나나', romaji: 'ba-na-na', meaning: '香蕉' } },
+          { char: 'ㅅ', speak: '시옷', romaji: 's', zhHint: '近似注音「ㄙ」，遇 ㅣ 時會顎化近似「ㄒ」。', strokes: 2, strokeOrder: '① 左撇 ② 右捺', example: { word: '사과', romaji: 'sa-gwa', meaning: '蘋果' } },
+          { char: 'ㅇ', speak: '이응', romaji: '無聲 / ng', zhHint: '在字首時不發音；在字尾作收音時唸後鼻音 ng。', strokes: 1, strokeOrder: '① 由上方起筆，逆時針畫一圓圈', example: { word: '우산', romaji: 'u-san', meaning: '雨傘' } },
+          { char: 'ㅈ', speak: '지읒', romaji: 'j / ch', zhHint: '字首近似輕 ch，字中近似注音「ㄐ / ㄗ」。', strokes: 3, strokeOrder: '① 上橫 ② 左撇 ③ 右捺（亦可橫撇一筆）', example: { word: '자동차', romaji: 'ja-dong-cha', meaning: '汽車' } },
+          { char: 'ㅊ', speak: '치읓', romaji: 'ch', zhHint: '送氣音，近似注音「ㄑ / ㄘ」，發音時有明顯氣流。', strokes: 4, strokeOrder: '① 頂部一點（或短橫）②③④ 下方寫 ㅈ', example: { word: '치즈', romaji: 'chi-jeu', meaning: '起司' } },
+          { char: 'ㅋ', speak: '키읔', romaji: 'k', zhHint: '強送氣音，近似注音「ㄎ」，氣流比 ㄱ 強。', strokes: 2, strokeOrder: '① 寫 ㄱ（橫折往下）② 中間加一橫', example: { word: '커피', romaji: 'keo-pi', meaning: '咖啡' } },
+          { char: 'ㅌ', speak: '티읕', romaji: 't', zhHint: '強送氣音，近似注音「ㄊ」，舌尖抵上齒齦爆破。', strokes: 3, strokeOrder: '① 上橫 ② 中橫 ③ 左豎折下橫', example: { word: '토마토', romaji: 'to-ma-to', meaning: '番茄' } },
+          { char: 'ㅍ', speak: '피읖', romaji: 'p', zhHint: '強送氣音，近似注音「ㄆ」，雙唇緊閉後爆破送氣。', strokes: 4, strokeOrder: '① 上橫 ② 左豎 ③ 右豎 ④ 下橫', example: { word: '피자', romaji: 'pi-ja', meaning: '披薩' } },
+          { char: 'ㅎ', speak: '히읗', romaji: 'h', zhHint: '喉音，近似注音「ㄏ」，由喉嚨輕輕呼氣。', strokes: 3, strokeOrder: '① 頂部一點 ② 中間一橫 ③ 下方畫圓圈 ㅇ', example: { word: '하늘', romaji: 'ha-neul', meaning: '天空' } },
+        ]
+      },
+      doubleConsonants: {
+        label: '雙子音',
+        desc: '由 5 個基本子音重疊而成的緊音（硬音），發音時喉部用力、幾乎不送氣。',
+        items: [
+          { char: 'ㄲ', speak: '쌍기역', romaji: 'kk', zhHint: '緊音，喉嚨緊繃用力發出不送氣的「ㄍ」。', strokes: 2, strokeOrder: '① 左側寫 ㄱ ② 右側緊鄰再寫一個 ㄱ', example: { word: '꼬리', romaji: 'kko-ri', meaning: '尾巴' } },
+          { char: 'ㄸ', speak: '쌍디귿', romaji: 'tt', zhHint: '緊音，舌尖用力抵住上齒齦發出不送氣的「ㄉ」。', strokes: 4, strokeOrder: '①② 左側寫 ㄷ ③④ 右側緊鄰再寫一個 ㄷ', example: { word: '딸기', romaji: 'ttal-gi', meaning: '草莓' } },
+          { char: 'ㅃ', speak: '쌍비읍', romaji: 'pp', zhHint: '緊音，雙唇緊閉用力發出不送氣的「ㄅ」。', strokes: 8, strokeOrder: '左側先寫 ㅂ，右側緊鄰再寫一個 ㅂ', example: { word: '빵', romaji: 'ppang', meaning: '麵包' } },
+          { char: 'ㅆ', speak: '쌍시옷', romaji: 'ss', zhHint: '緊音，舌尖用力發出尖銳緊繃的「ㄙ」。', strokes: 4, strokeOrder: '①② 左側寫 ㅅ ③④ 右側緊鄰再寫一個 ㅅ', example: { word: '쓰레기', romaji: 'sseu-re-gi', meaning: '垃圾' } },
+          { char: 'ㅉ', speak: '쌍지읒', romaji: 'jj', zhHint: '緊音，喉部與舌面用力發出不送氣的「ㄐ」。', strokes: 6, strokeOrder: '左側先寫 ㅈ，右側緊鄰再寫一個 ㅈ', example: { word: '짜장면', romaji: 'jja-jang-myeon', meaning: '炸醬麵' } },
+        ]
+      }
+    };
+
+    // 將所有 40 音攤平為線性陣列，方便「上一個 / 下一個」切換
+    const ALL_ITEMS = [];
+    Object.keys(KOREAN_DATA).forEach((catKey) => {
+      KOREAN_DATA[catKey].items.forEach((item, idx) => {
+        ALL_ITEMS.push({
+          ...item,
+          categoryKey: catKey,
+          categoryLabel: KOREAN_DATA[catKey].label,
+          globalIndex: ALL_ITEMS.length
+        });
+      });
+    });
+
+    /**
+     * =========================================================================
+     * 2. 應用程式狀態管理
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'korean40_mastered_v1';
+
+    const state = {
+      activeTab: 'basicVowels',
+      currentIndex: 0,           // 對應 ALL_ITEMS 的索引
+      speechRate: 1.0,           // 1.0 (正常) 或 0.65 (慢速)
+      masteredSet: new Set(),    // 儲存已熟練的字元 (char)
+      // 畫布狀態
+      showTrace: true,
+      gridStyle: 'mi',           // 'mi' | 'cross' | 'none'
+      brushColor: '#1E293B',
+      brushSize: 12,
+      isDrawing: false,
+      strokes: [],               // 儲存所有筆畫：[{ color, size, points: [{x, y}] }]
+      currentStroke: null,
+    };
+
+    // 載入 localStorage 進度
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const arr = JSON.parse(saved);
+          if (Array.isArray(arr)) {
+            state.masteredSet = new Set(arr);
+          }
+        }
+      } catch (err) {
+        console.warn('無法讀取本地學習進度:', err);
+      }
+    }
+
+    // 儲存進度至 localStorage
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.masteredSet]));
+      } catch (err) {
+        console.warn('無法儲存本地學習進度:', err);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. DOM 元素參照
+     * =========================================================================
+     */
+    const els = {
+      tabBtns: document.querySelectorAll('.tab-btn'),
+      categoryDesc: document.getElementById('categoryDesc'),
+      charGrid: document.getElementById('charGrid'),
+      progressText: document.getElementById('progressText'),
+      progressBar: document.getElementById('progressBar'),
+      // 教學區
+      displayChar: document.getElementById('displayChar'),
+      displayCategoryBadge: document.getElementById('displayCategoryBadge'),
+      displayStrokes: document.getElementById('displayStrokes'),
+      displayRomaji: document.getElementById('displayRomaji'),
+      displayMasteredBadge: document.getElementById('displayMasteredBadge'),
+      displayZhHint: document.getElementById('displayZhHint'),
+      displayStrokeOrder: document.getElementById('displayStrokeOrder'),
+      displayExampleWord: document.getElementById('displayExampleWord'),
+      displayExampleRomaji: document.getElementById('displayExampleRomaji'),
+      displayExampleMeaning: document.getElementById('displayExampleMeaning'),
+      speakBtn: document.getElementById('speakBtn'),
+      speakExampleBtn: document.getElementById('speakExampleBtn'),
+      speedNormal: document.getElementById('speedNormal'),
+      speedSlow: document.getElementById('speedSlow'),
+      // 畫布與工具列
+      canvas: document.getElementById('writingCanvas'),
+      toggleTrace: document.getElementById('toggleTrace'),
+      gridStyleSelect: document.getElementById('gridStyleSelect'),
+      colorBtns: document.querySelectorAll('.color-btn'),
+      brushSize: document.getElementById('brushSize'),
+      brushSizeVal: document.getElementById('brushSizeVal'),
+      undoBtn: document.getElementById('undoBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      // 底部導覽
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      masterBtn: document.getElementById('masterBtn'),
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    const ctx = els.canvas.getContext('2d');
+
+    /**
+     * =========================================================================
+     * 4. 輕量提示訊息 (Toast)
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      els.toastContainer.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = 'toast-enter bg-ink/90 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm';
+      div.textContent = message;
+      els.toastContainer.appendChild(div);
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toastContainer.innerHTML = '';
+      }, 2400);
+    }
+
+    /**
+     * =========================================================================
+     * 5. 語音朗讀功能 (Web Speech API - ko-KR)
+     * =========================================================================
+     */
+    function speakKorean(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('您的瀏覽器不支援語音朗讀功能');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ko-KR';
+        utterance.rate = state.speechRate;
+        utterance.pitch = 1.0;
+
+        // 嘗試優先選取韓語語音包
+        const voices = window.speechSynthesis.getVoices();
+        const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
+        if (koVoice) {
+          utterance.voice = koVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('語音播放發生錯誤，請確認裝置音量或瀏覽器語音設定');
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('語音播放錯誤:', err);
+        showToast('無法播放語音');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. 介面渲染函式
+     * =========================================================================
+     */
+    function updateProgressUI() {
+      const count = state.masteredSet.size;
+      const total = ALL_ITEMS.length;
+      const pct = Math.round((count / total) * 100);
+      els.progressText.textContent = `${count} / ${total} (${pct}%)`;
+      els.progressBar.style.width = `${pct}%`;
+    }
+
+    function renderTabs() {
+      els.tabBtns.forEach((btn) => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all border bg-indigoHan text-white border-indigoHan shadow-sm';
+        } else {
+          btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border bg-paper text-stone-600 border-stone-200 hover:border-indigoHan/40 hover:text-indigoHan';
+        }
+      });
+      els.categoryDesc.textContent = KOREAN_DATA[state.activeTab].desc;
+    }
+
+    function renderCharGrid() {
+      els.charGrid.innerHTML = '';
+      const currentItem = ALL_ITEMS[state.currentIndex];
+      const items = ALL_ITEMS.filter((it) => it.categoryKey === state.activeTab);
+
+      items.forEach((item) => {
+        const isSelected = item.globalIndex === currentItem.globalIndex;
+        const isMastered = state.masteredSet.has(item.char);
+
+        const btn = document.createElement('button');
+        btn.className = [
+          'relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all active:scale-95',
+          isSelected
+            ? 'bg-indigoHan/10 border-indigoHan ring-2 ring-indigoHan/30 shadow-sm'
+            : 'bg-paper/60 border-stone-200 hover:bg-white hover:border-indigoHan/40'
+        ].join(' ');
+
+        btn.innerHTML = `
+          ${isMastered ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" title="已熟練"></span>' : ''}
+          <span class="font-hangul text-2xl sm:text-3xl font-bold ${isSelected ? 'text-indigoHan' : 'text-ink'}">${item.char}</span>
+          <span class="text-[11px] font-medium mt-0.5 ${isSelected ? 'text-indigoHan' : 'text-stone-500'}">${item.romaji}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          selectCharacter(item.globalIndex);
+        });
+
+        els.charGrid.appendChild(btn);
+      });
+    }
+
+    function renderDetailCard() {
+      const item = ALL_ITEMS[state.currentIndex];
+      const isMastered = state.masteredSet.has(item.char);
+
+      els.displayChar.textContent = item.char;
+      els.displayCategoryBadge.textContent = item.categoryLabel;
+      els.displayStrokes.textContent = `${item.strokes} 畫`;
+      els.displayRomaji.textContent = item.romaji;
+      els.displayZhHint.textContent = item.zhHint;
+      els.displayStrokeOrder.textContent = item.strokeOrder;
+      els.displayExampleWord.textContent = item.example.word;
+      els.displayExampleRomaji.textContent = `(${item.example.romaji})`;
+      els.displayExampleMeaning.textContent = item.example.meaning;
+
+      if (isMastered) {
+        els.displayMasteredBadge.classList.remove('hidden');
+        els.masterBtn.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100';
+        els.masterBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+          <span>已熟練</span>
+        `;
+      } else {
+        els.displayMasteredBadge.classList.add('hidden');
+        els.masterBtn.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-coralHan text-white border-coralHan hover:bg-coralHanLight';
+        els.masterBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>標記已熟練</span>
+        `;
+      }
+    }
+
+    function selectCharacter(index) {
+      if (index < 0) index = ALL_ITEMS.length - 1;
+      if (index >= ALL_ITEMS.length) index = 0;
+
+      state.currentIndex = index;
+      const item = ALL_ITEMS[state.currentIndex];
+
+      // 若切換到不同分類，自動同步頁籤
+      if (state.activeTab !== item.categoryKey) {
+        state.activeTab = item.categoryKey;
+        renderTabs();
+      }
+
+      // 切換字元時清空畫布筆跡
+      state.strokes = [];
+      state.currentStroke = null;
+
+      renderCharGrid();
+      renderDetailCard();
+      redrawCanvas();
+    }
+
+    /**
+     * =========================================================================
+     * 7. HTML5 Canvas 手寫字帖引擎 (支援 DPR 高解析度與響應式重繪)
+     * =========================================================================
+     */
+    function resizeCanvas() {
+      const rect = els.canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      els.canvas.width = Math.round(rect.width * dpr);
+      els.canvas.height = Math.round(rect.height * dpr);
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+
+      redrawCanvas();
+    }
+
+    // 繪製輔助格線 (米字格 / 十字虛線)
+    function drawGuideGrid(w, h) {
+      if (state.gridStyle === 'none') return;
+
+      ctx.save();
+      ctx.strokeStyle = '#E2DDD5';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([6, 6]);
+
+      // 十字中線
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w / 2, h);
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      // 米字對角線
+      if (state.gridStyle === 'mi') {
+        ctx.strokeStyle = '#ECE8E1';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, h);
+        ctx.moveTo(w, 0);
+        ctx.lineTo(0, h);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 繪製描紅字帖浮水印
+    function drawTraceWatermark(w, h) {
+      if (!state.showTrace) return;
+
+      const char = ALL_ITEMS[state.currentIndex].char;
+      ctx.save();
+      ctx.fillStyle = 'rgba(43, 76, 126, 0.12)';
+      ctx.font = `700 ${Math.round(w * 0.68)}px "Noto Sans KR", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(char, w / 2, h / 2 + w * 0.03);
+      ctx.restore();
+    }
+
+    // 繪製單一筆畫 (使用相對座標 0~1，確保縮放視窗後筆跡位置精準)
+    function drawStroke(stroke, w, h) {
+      if (!stroke || stroke.points.length === 0) return;
+
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.fillStyle = stroke.color;
+      ctx.lineWidth = stroke.size;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const pts = stroke.points;
+      if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.arc(pts[0].x * w, pts[0].y * h, stroke.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x * w, pts[0].y * h);
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          const midX = ((prev.x + curr.x) / 2) * w;
+          const midY = ((prev.y + curr.y) / 2) * h;
+          ctx.quadraticCurveTo(prev.x * w, prev.y * h, midX, midY);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x * w, last.y * h);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 完整重繪畫布
+    function redrawCanvas() {
+      const rect = els.canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+      drawGuideGrid(w, h);
+      drawTraceWatermark(w, h);
+
+      state.strokes.forEach((s) => drawStroke(s, w, h));
+      if (state.currentStroke) {
+        drawStroke(state.currentStroke, w, h);
+      }
+    }
+
+    // 取得指標相對於畫布的歸一化座標 (0 ~ 1)
+    function getNormalizedPoint(e) {
+      const rect = els.canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+      };
+    }
+
+    // Pointer Events 處理 (滑鼠、觸控螢幕、Apple Pencil / 觸控筆)
+    els.canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      els.canvas.setPointerCapture(e.pointerId);
+      state.isDrawing = true;
+      const pt = getNormalizedPoint(e);
+      state.currentStroke = {
+        color: state.brushColor,
+        size: state.brushSize,
+        points: [pt]
+      };
+      redrawCanvas();
+    });
+
+    els.canvas.addEventListener('pointermove', (e) => {
+      if (!state.isDrawing || !state.currentStroke) return;
+      e.preventDefault();
+      const pt = getNormalizedPoint(e);
+      state.currentStroke.points.push(pt);
+      redrawCanvas();
+    });
+
+    function finishStroke(e) {
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      if (state.currentStroke && state.currentStroke.points.length > 0) {
+        state.strokes.push(state.currentStroke);
+      }
+      state.currentStroke = null;
+      redrawCanvas();
+    }
+
+    els.canvas.addEventListener('pointerup', finishStroke);
+    els.canvas.addEventListener('pointercancel', finishStroke);
+
+    /**
+     * =========================================================================
+     * 8. 事件綁定與初始化
+     * =========================================================================
+     */
+    // 分頁切換
+    els.tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetTab = btn.dataset.tab;
+        if (state.activeTab === targetTab) return;
+        state.activeTab = targetTab;
+        renderTabs();
+        renderCharGrid();
+      });
+    });
+
+    // 發音按鈕
+    els.speakBtn.addEventListener('click', () => {
+      const item = ALL_ITEMS[state.currentIndex];
+      speakKorean(item.speak);
+    });
+
+    els.speakExampleBtn.addEventListener('click', () => {
+      const item = ALL_ITEMS[state.currentIndex];
+      speakKorean(item.example.word);
+    });
+
+    // 語速切換
+    els.speedNormal.addEventListener('click', () => {
+      state.speechRate = 1.0;
+      els.speedNormal.className = 'px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all';
+      els.speedSlow.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all';
+    });
+
+    els.speedSlow.addEventListener('click', () => {
+      state.speechRate = 0.65;
+      els.speedSlow.className = 'px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all';
+      els.speedNormal.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all';
+    });
+
+    // 描紅開關與輔助線切換
+    els.toggleTrace.addEventListener('change', (e) => {
+      state.showTrace = e.target.checked;
+      redrawCanvas();
+    });
+
+    els.gridStyleSelect.addEventListener('change', (e) => {
+      state.gridStyle = e.target.value;
+      redrawCanvas();
+    });
+
+    // 筆刷顏色選擇
+    els.colorBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.brushColor = btn.dataset.color;
+        els.colorBtns.forEach((b) => b.classList.remove('ring-2', 'ring-indigoHan'));
+        btn.classList.add('ring-2', 'ring-indigoHan');
+      });
+    });
+
+    // 筆刷粗細調整
+    els.brushSize.addEventListener('input', (e) => {
+      state.brushSize = Number(e.target.value);
+      els.brushSizeVal.textContent = state.brushSize;
+    });
+
+    // 復原與清除
+    els.undoBtn.addEventListener('click', () => {
+      if (state.strokes.length === 0) return;
+      state.strokes.pop();
+      redrawCanvas();
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      if (state.strokes.length === 0) return;
+      state.strokes = [];
+      redrawCanvas();
+    });
+
+    // 上一個 / 下一個 / 標記已熟練
+    els.prevBtn.addEventListener('click', () => selectCharacter(state.currentIndex - 1));
+    els.nextBtn.addEventListener('click', () => selectCharacter(state.currentIndex + 1));
+
+    els.masterBtn.addEventListener('click', () => {
+      const char = ALL_ITEMS[state.currentIndex].char;
+      if (state.masteredSet.has(char)) {
+        state.masteredSet.delete(char);
+        showToast(`已取消「${char}」的熟練標記`);
+      } else {
+        state.masteredSet.add(char);
+        showToast(`太棒了！已將「${char}」標記為熟練`);
+      }
+      saveProgress();
+      updateProgressUI();
+      renderCharGrid();
+      renderDetailCard();
+    });
+
+    // 鍵盤左右方向鍵快速切換字元
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        selectCharacter(state.currentIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        selectCharacter(state.currentIndex + 1);
+      }
+    });
+
+    // 視窗縮放時重新計算畫布解析度
+    window.addEventListener('resize', resizeCanvas);
+
+    // 啟動應用程式
+    window.addEventListener('load', () => {
+      loadProgress();
+      updateProgressUI();
+      renderTabs();
+      renderCharGrid();
+      renderDetailCard();
+      resizeCanvas();
+
+      // 預先載入瀏覽器語音列表
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
