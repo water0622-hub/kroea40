@@ -599,6 +599,171 @@
     韓語40音與旅行字句・手寫字帖 • 完全離線可用，進度自動儲存於瀏覽器
   </footer>
 
+  <!-- Toast 提示容器 -->
+  <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 韓語 40 音完整教學資料庫 (基本母音 10、複合母音 11、基本子音 14、雙子音 5)
+     * =========================================================================
+     */
+    const KOREAN_40_DATA = {
+      basicVowels: {
+        label: '基本母音 (10)',
+        shortLabel: '基本母音',
+        desc: '韓語發音的基礎，由天（・）、地（ㅡ）、人（ㅣ）三元素演變而來。',
+        items: [
+          { char: 'ㅏ', romaji: 'a', zhHint: '近似中文「啊」，嘴巴自然張大發音。', strokes: 2, strokeOrder: '先由上往下寫一長豎，再從豎的中間向右寫一短橫。', speak: '아', example: { word: '아이', romaji: 'a-i', meaning: '小孩' } },
+          { char: 'ㅑ', romaji: 'ya', zhHint: '近似中文「呀」，由「ㅣ」快速滑向「ㅏ」。', strokes: 3, strokeOrder: '先寫一長豎，再由上而下依序向右寫兩短橫。', speak: '야', example: { word: '야구', romaji: 'ya-gu', meaning: '棒球' } },
+          { char: 'ㅓ', romaji: 'eo', zhHint: '嘴型微張呈橢圓，舌頭微往後縮，介於「喔」與「啊」之間。', strokes: 2, strokeOrder: '先由左向右寫一短橫，再從右端由上往下寫一長豎。', speak: '어', example: { word: '어머니', romaji: 'eo-meo-ni', meaning: '母親' } },
+          { char: 'ㅕ', romaji: 'yeo', zhHint: '由「ㅣ」快速滑向「ㅓ」，近似帶點「唷」音的「어」。', strokes: 3, strokeOrder: '先由上而下寫兩短橫，再於右側由上往下寫一長豎。', speak: '여', example: { word: '여자', romaji: 'yeo-ja', meaning: '女生' } },
+          { char: 'ㅗ', romaji: 'o', zhHint: '雙唇圓攏向前突出，發出飽滿的「歐」音。', strokes: 2, strokeOrder: '先由上往下寫一短豎，再由左向右寫一長橫。', speak: '오', example: { word: '오이', romaji: 'o-i', meaning: '小黃瓜' } },
+          { char: 'ㅛ', romaji: 'yo', zhHint: '由「ㅣ」滑向圓唇的「ㅗ」，近似中文「唷」。', strokes: 3, strokeOrder: '先由左而右寫兩短豎，再由左向右寫一長橫。', speak: '요', example: { word: '요리', romaji: 'yo-ri', meaning: '料理' } },
+          { char: 'ㅜ', romaji: 'u', zhHint: '雙唇向前嘟起呈小圓孔，近似中文「烏」。', strokes: 2, strokeOrder: '先由左向右寫一長橫，再從中間由上往下寫一短豎。', speak: '우', example: { word: '우유', romaji: 'u-yu', meaning: '牛奶' } },
+          { char: 'ㅠ', romaji: 'yu', zhHint: '由「ㅣ」滑向「ㅜ」，近似英文「you」的母音。', strokes: 3, strokeOrder: '先由左向右寫一長橫，再由左而右寫兩短豎。', speak: '유', example: { word: '유리', romaji: 'yu-ri', meaning: '玻璃' } },
+          { char: 'ㅡ', romaji: 'eu', zhHint: '嘴角向兩側拉平、上下齒微合，近似中文「資」的韻母。', strokes: 1, strokeOrder: '由左向右平穩寫一長橫。', speak: '으', example: { word: '으뜸', romaji: 'eu-tteum', meaning: '第一、最棒' } },
+          { char: 'ㅣ', romaji: 'i', zhHint: '嘴角微向兩側展開，近似中文「衣」。', strokes: 1, strokeOrder: '由上往下垂直寫一長豎。', speak: '이', example: { word: '이마', romaji: 'i-ma', meaning: '額頭' } }
+        ]
+      },
+      compoundVowels: {
+        label: '複合母音 (11)',
+        shortLabel: '複合母音',
+        desc: '由兩個基本母音組合而成，現代韓語中「ㅐ」與「ㅔ」發音已非常接近。',
+        items: [
+          { char: 'ㅐ', romaji: 'ae', zhHint: '嘴型比「ㅔ」略大，近似英文「apple」的「a」。', strokes: 3, strokeOrder: '先寫「ㅏ」，再於右側由上往下寫一長豎。', speak: '애', example: { word: '개', romaji: 'gae', meaning: '狗' } },
+          { char: 'ㅒ', romaji: 'yae', zhHint: '在「ㅐ」前加上「ㅣ」滑音，近似「耶（嘴張大）」。', strokes: 4, strokeOrder: '先寫「ㅑ」，再於右側由上往下寫一長豎。', speak: '얘', example: { word: '얘기', romaji: 'yae-gi', meaning: '故事、話題' } },
+          { char: 'ㅔ', romaji: 'e', zhHint: '嘴型自然半開，近似中文「欸」或英文「bed」的「e」。', strokes: 3, strokeOrder: '先寫「ㅓ」，再於右側由上往下寫一長豎。', speak: '에', example: { word: '게', romaji: 'ge', meaning: '螃蟹' } },
+          { char: 'ㅖ', romaji: 'ye', zhHint: '在「ㅔ」前加上「ㅣ」滑音，近似中文「耶」。', strokes: 4, strokeOrder: '先寫「ㅕ」，再於右側由上往下寫一長豎。', speak: '예', example: { word: '예쁘다', romaji: 'ye-ppeu-da', meaning: '漂亮' } },
+          { char: 'ㅘ', romaji: 'wa', zhHint: '「ㅗ」與「ㅏ」快速連讀，近似中文「哇」。', strokes: 4, strokeOrder: '先寫上方的「ㅗ」，再寫右側的「ㅏ」。', speak: '와', example: { word: '과자', romaji: 'gwa-ja', meaning: '餅乾零食' } },
+          { char: 'ㅙ', romaji: 'wae', zhHint: '「ㅗ」與「ㅐ」快速連讀，近似中文「歪／喂」。', strokes: 5, strokeOrder: '先寫「ㅗ」，再寫右側的「ㅐ」。', speak: '왜', example: { word: '왜', romaji: 'wae', meaning: '為什麼' } },
+          { char: 'ㅚ', romaji: 'oe', zhHint: '現代韓語多讀作「웨」，近似英文「way」的前半音。', strokes: 3, strokeOrder: '先寫「ㅗ」，再於右側寫一長豎「ㅣ」。', speak: '외', example: { word: '외국', romaji: 'oe-guk', meaning: '外國' } },
+          { char: 'ㅝ', romaji: 'wo', zhHint: '「ㅜ」與「ㅓ」快速連讀，近似中文「窩」。', strokes: 4, strokeOrder: '先寫上方的「ㅜ」，再寫右側的「ㅓ」。', speak: '워', example: { word: '원숭이', romaji: 'won-sung-i', meaning: '猴子' } },
+          { char: 'ㅞ', romaji: 'we', zhHint: '「ㅜ」與「ㅔ」快速連讀，近似中文「喂」。', strokes: 5, strokeOrder: '先寫「ㅜ」，再寫右側的「ㅔ」。', speak: '웨', example: { word: '웨이터', romaji: 'we-i-teo', meaning: '服務生' } },
+          { char: 'ㅟ', romaji: 'wi', zhHint: '「ㅜ」與「ㅣ」快速連讀，近似英文「we」。', strokes: 3, strokeOrder: '先寫「ㅜ」，再於右側寫一長豎「ㅣ」。', speak: '위', example: { word: '위', romaji: 'wi', meaning: '上面、胃' } },
+          { char: 'ㅢ', romaji: 'ui', zhHint: '由「ㅡ」快速滑向「ㅣ」；作所有格「的」時常讀「에」。', strokes: 2, strokeOrder: '先寫一長橫「ㅡ」，再於右側寫一長豎「ㅣ」。', speak: '의', example: { word: '의자', romaji: 'ui-ja', meaning: '椅子' } }
+        ]
+      },
+      basicConsonants: {
+        label: '基本子音 (14)',
+        shortLabel: '基本子音',
+        desc: '依照發音器官（舌、唇、齒、喉）形狀設計的 14 個基礎子音。',
+        items: [
+          { char: 'ㄱ', romaji: 'g / k', zhHint: '字首不送氣近似「ㄍ」，字中濁化近似「g」。', strokes: 1, strokeOrder: '由左向右一橫折向下，一筆完成。', speak: '가', example: { word: '가방', romaji: 'ga-bang', meaning: '包包' } },
+          { char: 'ㄴ', romaji: 'n', zhHint: '舌尖抵住上齒齦鼻音，近似中文「ㄋ」。', strokes: 1, strokeOrder: '由上往下再向右折，一筆完成。', speak: '나', example: { word: '나무', romaji: 'na-mu', meaning: '樹木' } },
+          { char: 'ㄷ', romaji: 'd / t', zhHint: '字首不送氣近似「ㄉ」，字中濁化近似「d」。', strokes: 2, strokeOrder: '先寫上方一橫，再由左往下折向右寫「ㄴ」。', speak: '다', example: { word: '다리', romaji: 'da-ri', meaning: '橋樑、腿' } },
+          { char: 'ㄹ', romaji: 'r / l', zhHint: '字首為彈舌音（近「ㄌ/r」），字尾為舌側音「l」。', strokes: 3, strokeOrder: '先寫「ㄱ」，中間寫一橫，最後寫「ㄴ」。', speak: '라', example: { word: '라디오', romaji: 'ra-di-o', meaning: '收音機' } },
+          { char: 'ㅁ', romaji: 'm', zhHint: '雙唇緊閉鼻音，近似中文「ㄇ」。', strokes: 3, strokeOrder: '先寫左豎，再寫「ㄱ」，最後封底一橫。', speak: '마', example: { word: '마음', romaji: 'ma-eum', meaning: '心意' } },
+          { char: 'ㅂ', romaji: 'b / p', zhHint: '字首不送氣近似「ㄅ」，字中濁化近似「b」。', strokes: 4, strokeOrder: '先寫左右兩豎，再寫中間橫與底部橫。', speak: '바', example: { word: '바다', romaji: 'ba-da', meaning: '大海' } },
+          { char: 'ㅅ', romaji: 's', zhHint: '舌尖靠近齒齦送氣，近似中文「ㄙ」（遇「ㅣ」近「ㄒ」）。', strokes: 2, strokeOrder: '先寫左撇，再從中間向右下方寫右捺。', speak: '사', example: { word: '사과', romaji: 'sa-gwa', meaning: '蘋果' } },
+          { char: 'ㅇ', romaji: 'ng / 無聲', zhHint: '在子音位置不發音；在韻尾位置發後鼻音「ng」。', strokes: 1, strokeOrder: '由頂端逆時針畫一圓圈。', speak: '아', example: { word: '아기', romaji: 'a-gi', meaning: '嬰兒' } },
+          { char: 'ㅈ', romaji: 'j', zhHint: '近似中文「ㄗ/ㄐ」，不送氣輕讀。', strokes: 2, strokeOrder: '先寫上方一橫折左撇，再寫右捺。', speak: '자', example: { word: '자동차', romaji: 'ja-dong-cha', meaning: '汽車' } },
+          { char: 'ㅊ', romaji: 'ch', zhHint: '「ㅈ」的送氣音，氣流較強，近似「ㄘ/ㄑ」。', strokes: 3, strokeOrder: '先寫頂端短橫（或短豎），再寫下方的「ㅈ」。', speak: '차', example: { word: '차', romaji: 'cha', meaning: '茶、車' } },
+          { char: 'ㅋ', romaji: 'k', zhHint: '「ㄱ」的送氣音，強烈送氣近似中文「ㄎ」。', strokes: 2, strokeOrder: '先寫「ㄱ」，再於中間加寫一橫。', speak: '카', example: { word: '카메라', romaji: 'ka-me-ra', meaning: '相機' } },
+          { char: 'ㅌ', romaji: 't', zhHint: '「ㄷ」的送氣音，強烈送氣近似中文「ㄊ」。', strokes: 3, strokeOrder: '由上而下依序寫兩橫，最後寫「ㄴ」。', speak: '타', example: { word: '타조', romaji: 'ta-jo', meaning: '鴕鳥' } },
+          { char: 'ㅍ', romaji: 'p', zhHint: '「ㅂ」的送氣音，強烈送氣近似中文「ㄆ」。', strokes: 4, strokeOrder: '先寫上方一橫，再寫中間兩豎，最後封底一橫。', speak: '파', example: { word: '포도', romaji: 'po-do', meaning: '葡萄' } },
+          { char: 'ㅎ', romaji: 'h', zhHint: '喉音輕輕吐氣，近似中文「ㄏ」。', strokes: 3, strokeOrder: '依序寫頂點、長橫，最後在下方畫一圓圈。', speak: '하', example: { word: '하늘', romaji: 'ha-neul', meaning: '天空' } }
+        ]
+      },
+      doubleConsonants: {
+        label: '雙子音 (5)',
+        shortLabel: '雙子音',
+        desc: '發音時聲帶緊繃、不送氣且音調較高（緊音），力道短促有力。',
+        items: [
+          { char: 'ㄲ', romaji: 'kk', zhHint: '喉頭緊繃不送氣的「ㄍ」，力道強且音調高。', strokes: 2, strokeOrder: '由左向右連續寫兩個緊靠的「ㄱ」。', speak: '까', example: { word: '꼬리', romaji: 'kko-ri', meaning: '尾巴' } },
+          { char: 'ㄸ', romaji: 'tt', zhHint: '喉頭緊繃不送氣的「ㄉ」，短促有力。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㄷ」。', speak: '따', example: { word: '딸기', romaji: 'ttal-gi', meaning: '草莓' } },
+          { char: 'ㅃ', romaji: 'pp', zhHint: '雙唇緊閉後爆破但不送氣的「ㄅ」。', strokes: 8, strokeOrder: '由左向右連續寫兩個緊靠的「ㅂ」。', speak: '빠', example: { word: '빵', romaji: 'ppang', meaning: '麵包' } },
+          { char: 'ㅆ', romaji: 'ss', zhHint: '舌尖緊繃不送氣的「ㄙ」，聲音尖銳清晰。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㅅ」。', speak: '싸', example: { word: '쓰레기', romaji: 'sseu-re-gi', meaning: '垃圾' } },
+          { char: 'ㅉ', romaji: 'jj', zhHint: '喉頭緊繃不送氣的「ㄐ」，力道集中。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㅈ」。', speak: '짜', example: { word: '찌개', romaji: 'jji-gae', meaning: '韓式鍋物' } }
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 2. 旅行常用單字與句子字帖資料庫 + 韓文音節自動轉諧音/拼音引擎
+     * =========================================================================
+     */
+    const TRAVEL_DATA = {
+      greetings: {
+        label: '👋 基本問候',
+        desc: '韓國自由行每天必備的禮貌問候與溝通表達。',
+        items: [
+          { id: 'tr_g1', korean: '안녕하세요', meaning: '你好／您好', homophone: '安妞哈塞優', romaji: 'an-nyeong-ha-se-yo' },
+          { id: 'tr_g2', korean: '감사합니다', meaning: '謝謝您', homophone: '康撒哈米達', romaji: 'gam-sa-ham-ni-da' },
+          { id: 'tr_g3', korean: '죄송합니다', meaning: '對不起／不好意思', homophone: '推松哈米達', romaji: 'joe-song-ham-ni-da' },
+          { id: 'tr_g4', korean: '실례합니다', meaning: '打擾一下／借過', homophone: '西列哈米達', romaji: 'sil-lye-ham-ni-da' },
+          { id: 'tr_g5', korean: '잠시만요', meaning: '請稍等一下', homophone: '詹西曼優', romaji: 'jam-si-man-yo' },
+          { id: 'tr_g6', korean: '괜찮아요', meaning: '沒關係／可以', homophone: '關洽那優', romaji: 'gwaen-chan-a-yo' }
+        ]
+      },
+      restaurant: {
+        label: '🍜 餐廳點餐',
+        desc: '看菜單、點餐、調整辣度與結帳外帶實用句。',
+        items: [
+          { id: 'tr_r1', korean: '메뉴판 주세요', meaning: '請給我菜單', homophone: '咩紐判 主塞優', romaji: 'me-nyu-pan ju-se-yo' },
+          { id: 'tr_r2', korean: '이거 주세요', meaning: '請給我這個', homophone: '伊勾 主塞優', romaji: 'i-geo ju-se-yo' },
+          { id: 'tr_r3', korean: '물 좀 주세요', meaning: '請給我水', homophone: '木 宗 主塞優', romaji: 'mul jom ju-se-yo' },
+          { id: 'tr_r4', korean: '안 맵게 해 주세요', meaning: '請做不辣的', homophone: '安 咩給 黑 主塞優', romaji: 'an maep-ge hae ju-se-yo' },
+          { id: 'tr_r5', korean: '맛있어요', meaning: '很好吃！', homophone: '馬西搜優', romaji: 'ma-si-sseo-yo' },
+          { id: 'tr_r6', korean: '계산해 주세요', meaning: '請結帳', homophone: '給三黑 主塞優', romaji: 'gye-san-hae ju-se-yo' }
+        ]
+      },
+      shopping: {
+        label: '🛍️ 購物逛街',
+        desc: '詢價、試穿、刷卡與辦理退稅必備短句。',
+        items: [
+          { id: 'tr_s1', korean: '얼마예요?', meaning: '多少錢？', homophone: '歐馬耶優？', romaji: 'eol-ma-ye-yo?' },
+          { id: 'tr_s2', korean: '깎아 주세요', meaning: '請算便宜一點', homophone: '嘎嘎 主塞優', romaji: 'kka-kka ju-se-yo' },
+          { id: 'tr_s3', korean: '입어 봐도 돼요?', meaning: '可以試穿嗎？', homophone: '伊波 瓜多 推優？', romaji: 'i-beo bwa-do dwae-yo?' },
+          { id: 'tr_s4', korean: '카드 돼요?', meaning: '可以刷卡嗎？', homophone: '卡的 推優？', romaji: 'ka-deu dwae-yo?' },
+          { id: 'tr_s5', korean: '택스 프리 돼요?', meaning: '可以退稅嗎？', homophone: '特克斯 普利 推優？', romaji: 'taek-seu peu-ri dwae-yo?' }
+        ]
+      },
+      transport: {
+        label: '🚇 交通問路',
+        desc: '找廁所、地鐵站以及搭乘計程車指引方向。',
+        items: [
+          { id: 'tr_t1', korean: '화장실 어디예요?', meaning: '洗手間在哪裡？', homophone: '花張西 歐滴耶優？', romaji: 'hwa-jang-sil eo-di-ye-yo?' },
+          { id: 'tr_t2', korean: '지하철역 어디예요?', meaning: '地鐵站在哪裡？', homophone: '基哈秋由 歐滴耶優？', romaji: 'ji-ha-cheol-lyeok eo-di-ye-yo?' },
+          { id: 'tr_t3', korean: '여기 가 주세요', meaning: '請載我到這裡', homophone: '優基 嘎 主塞優', romaji: 'yeo-gi ga ju-se-yo' },
+          { id: 'tr_t4', korean: '여기서 세워 주세요', meaning: '請在這裡停車', homophone: '優基搜 塞窩 主塞優', romaji: 'yeo-gi-seo se-wo ju-se-yo' },
+          { id: 'tr_t5', korean: '직진하세요', meaning: '請直走', homophone: '基金哈塞優', romaji: 'jik-jin-ha-se-yo' }
+        ]
+      },
+      hotel: {
+        label: '🏨 住宿與求助',
+        desc: '飯店辦理入住、寄放行李與緊急請人幫忙。',
+        items: [
+          { id: 'tr_h1', korean: '체크인 부탁합니다', meaning: '我要辦理入住', homophone: '切克印 布塔哈米達', romaji: 'che-keu-in bu-tak-ham-ni-da' },
+          { id: 'tr_h2', korean: '짐 보관해 주세요', meaning: '請幫我寄放行李', homophone: '金 波關黑 主塞優', romaji: 'jim bo-gwan-hae ju-se-yo' },
+          { id: 'tr_h3', korean: '와이파이 비밀번호 뭐예요?', meaning: 'Wi-Fi 密碼是什麼？', homophone: '哇伊帕伊 畢米蹦厚 摸耶優？', romaji: 'wa-i-pa-i bi-mil-beon-ho mwo-ye-yo?' },
+          { id: 'tr_h4', korean: '사진 좀 찍어 주세요', meaning: '請幫我拍張照', homophone: '撒金 宗 基勾 主塞優', romaji: 'sa-jin jom jji-geo ju-se-yo' },
+          { id: 'tr_h5', korean: '도와주세요', meaning: '請幫幫我！', homophone: '多哇主塞優', romaji: 'do-wa-ju-se-yo' }
+        ]
+      }
+    };
+
+    // 韓文音節分解對照表 (初聲 19 / 中聲 21 / 終聲 28)
+    const HANGUL_INITIALS_ROM = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+    const HANGUL_MEDIALS_ROM = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+    const HANGUL_FINALS_ROM = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+
+    // 常用韓文字音直覺台灣諧音對照表
+    const COMMON_SYLLABLE_ZH = {
+      '안': '安', '녕': '妞', '하': '哈', '세': '塞', '요': '優',
+      '감': '康', '사': '撒', '합': '哈', '니': '尼', '다': '達',
+      '고': '勾', '마': '馬', '워': '窩', '죄': '推', '송': '松',
+      '실': '西', '례': '列', '잠': '詹', '시': '西', '만': '曼',
+      '괜': '關', '찮': '洽', '아': '阿', '이': '伊', '거': '勾',
+      '주': '主', '물': '木', '좀': '宗', '맛': '馬', '있': '伊',
+      '어': '歐', '없': '歐', '얼': '歐', '예': '耶', '디': '滴',
+      '화': '花', '장': '張', '지': '基', '하': '哈', '철': '秋',
+      '역': '由', '여': '優', '기': '基', '서': '搜', '가': '嘎',
+      '사': '撒', '랑': '朗', '해': '黑', '보': '波', '싶': '西',
+      '좋': '佐', '한': '韓', '잔': '贊', '두': '杜', '네': '內'
+    };
+
     // 聲母 + 韻母組合對應台灣中文諧音 (100% 繁體中文音譯，不再殘留韓文或英文字母)
     const INITIAL_ZH_GROUP = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', 'zero', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
     const SYLLABLE_MATRIX = {
