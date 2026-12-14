@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>韓語40音學習與手寫字帖</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>韓語40音與旅行字句・手寫字帖（支援自訂擴充字庫）</title>
   <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 載入 Google Fonts: Noto Sans TC (繁體中文) 與 Noto Sans KR (韓文) -->
@@ -20,14 +20,14 @@
             paperDark: '#F2EFE9',
             indigoHan: '#2B4C7E',
             indigoHanLight: '#3E65A0',
-            coralHan: '#E86A58',
-            coralHanLight: '#F48A7B',
+            coralHan: '#D95D4B',
+            coralHanLight: '#EA7A69',
             ink: '#1E293B',
             sage: '#2D6A4F',
           },
           fontFamily: {
             sans: ['"Noto Sans TC"', 'sans-serif'],
-            kr: ['"Noto Sans KR"', 'sans-serif'],
+            kr: ['"Noto Sans KR"', '"Apple SD Gothic Neo"', '"Malgun Gothic"', 'sans-serif'],
           },
         },
       },
@@ -35,23 +35,40 @@
   </script>
 
   <style>
-    /* 基礎字體與背景設定 */
-    body {
+    /* 基礎字體與韓系文具紙張背景 */
+    html, body {
       background-color: #FAF8F5;
       color: #1E293B;
       font-family: 'Noto Sans TC', sans-serif;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
     }
 
     /* 韓文字體專用類別 */
     .font-hangul {
-      font-family: 'Noto Sans KR', sans-serif;
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     }
 
-    /* 手寫畫布禁用觸控捲動，確保手機與平板手寫順暢 */
+    /* 手寫畫布與外層容器：徹底禁用觸控捲動、文字選取、長按選單與下拉重整 */
+    #canvasWrapper,
     #writingCanvas {
       touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+    }
+
+    #writingCanvas {
       cursor: crosshair;
+      display: block;
+    }
+
+    /* 頁面鎖定狀態樣式 */
+    body.screen-locked {
+      overflow: hidden !important;
+      touch-action: none !important;
+      overscroll-behavior: none !important;
     }
 
     /* 自訂捲軸樣式 */
@@ -89,224 +106,350 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 頂部導覽與整體學習進度列 -->
-  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <!-- 品牌標題 -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigoHan text-white flex items-center justify-center font-hangul font-bold text-xl shadow-sm">
-          한
+  <!-- 頂部導覽與雙模式切換 -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- 品牌標題 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigoHan text-white flex items-center justify-center font-hangul font-bold text-xl shadow-sm shrink-0">
+            한
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-bold text-ink tracking-tight">韓語40音與旅行字句・手寫字帖</h1>
+            <p class="text-xs text-stone-500">自訂擴充字庫 × 智慧諧音可修改 × 防誤觸螢幕描紅</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold text-ink tracking-tight">韓語40音學習與手寫字帖</h1>
-          <p class="text-xs text-stone-500">聽讀發音 × 筆順技巧 × 螢幕描紅練習</p>
+
+        <!-- 整體熟練度進度條 -->
+        <div class="flex items-center gap-3 w-full sm:w-64">
+          <div class="flex-1">
+            <div class="flex justify-between items-center text-xs font-medium mb-1">
+              <span id="progressLabel" class="text-stone-600">40音熟練度</span>
+              <span id="progressText" class="text-indigoHan font-bold">0 / 40 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-gradient-to-r from-indigoHan to-coralHan rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- 整體進度條 -->
-      <div class="flex items-center gap-3 w-full sm:w-72">
-        <div class="flex-1">
-          <div class="flex justify-between items-center text-xs font-medium mb-1">
-            <span class="text-stone-600">學習熟練度</span>
-            <span id="progressText" class="text-indigoHan font-bold">0 / 40 (0%)</span>
-          </div>
-          <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-            <div id="progressBar" class="h-full bg-gradient-to-r from-indigoHan to-coralHan rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
+      <!-- 雙學習模式主頁籤 -->
+      <div class="grid grid-cols-2 gap-2 p-1 bg-paperDark rounded-xl border border-stone-200/80" role="tablist" aria-label="學習模式切換">
+        <button id="modeBtn40" class="py-2 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-indigoHan shadow-sm">
+          <span class="font-hangul text-base">가</span>
+          <span>韓語 40 音字帖</span>
+        </button>
+        <button id="modeBtnTravel" class="py-2 px-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 text-stone-600 hover:text-indigoHan">
+          <span>✈️</span>
+          <span>旅行常用句與自訂字帖</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- 主要內容區塊 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- 左側欄位：40音分類導覽 (佔 5 欄) -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col gap-4">
-        <!-- 分類頁籤 -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2" role="tablist" aria-label="韓語40音分類">
-          <button data-tab="basicVowels" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
-            基本母音 <span class="opacity-75">(10)</span>
+      <!-- 左側欄位：分類導覽與字卡清單 (佔 5 欄) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-col gap-3.5">
+        <!-- 旅行與自訂模式專屬工具列：新增自訂字句 + 匯出/匯入 -->
+        <div id="customToolbar" class="hidden flex flex-col gap-2 pb-3 border-b border-stone-100">
+          <button id="openAddModalBtn" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-coralHan to-coralHanLight hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+            <span class="text-base leading-none">＋</span>
+            <span>新增自訂韓文／中文單字句子</span>
           </button>
-          <button data-tab="compoundVowels" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
-            複合母音 <span class="opacity-75">(11)</span>
-          </button>
-          <button data-tab="basicConsonants" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
-            基本子音 <span class="opacity-75">(14)</span>
-          </button>
-          <button data-tab="doubleConsonants" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border">
-            雙子音 <span class="opacity-75">(5)</span>
-          </button>
+          <div class="flex items-center justify-between gap-2">
+            <button id="exportCustomBtn" class="flex-1 py-1.5 px-3 rounded-lg bg-paper hover:bg-stone-200/70 border border-stone-200 text-xs font-medium text-stone-700 transition-all flex items-center justify-center gap-1">
+              <span>📤</span> 匯出字庫 (JSON)
+            </button>
+            <button id="importCustomBtn" class="flex-1 py-1.5 px-3 rounded-lg bg-paper hover:bg-stone-200/70 border border-stone-200 text-xs font-medium text-stone-700 transition-all flex items-center justify-center gap-1">
+              <span>📥</span> 匯入字庫
+            </button>
+            <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
         </div>
+
+        <!-- 子分類頁籤 (由 JS 依模式動態渲染) -->
+        <div id="subTabContainer" class="flex flex-wrap gap-1.5" role="tablist"></div>
 
         <!-- 當前分類說明 -->
         <div class="flex items-center justify-between text-xs text-stone-500 px-1">
           <span id="categoryDesc">點選下方字卡開始學習與手寫練習</span>
-          <span class="flex items-center gap-1">
+          <span class="flex items-center gap-1 shrink-0 ml-2">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 已熟練
           </span>
         </div>
 
-        <!-- 字元卡片網格 -->
-        <div id="charGrid" class="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-2.5">
+        <!-- 字元或旅行字句清單 -->
+        <div id="itemListContainer" class="max-h-60 lg:max-h-[520px] overflow-y-auto pr-1">
           <!-- 由 JavaScript 動態生成 -->
         </div>
       </section>
 
-      <!-- 右側欄位：字音教學 + 手寫字帖畫布 (佔 7 欄) -->
+      <!-- 右側欄位：教學資訊卡 + 手寫字帖畫布 (佔 7 欄) -->
       <section class="lg:col-span-7 flex flex-col gap-5">
 
-        <!-- 字音教學卡片 -->
-        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <!-- 左側：大字與拼音 -->
-            <div class="flex items-center gap-4">
-              <div id="displayChar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-paper border-2 border-indigoHan/20 flex items-center justify-center font-hangul text-5xl sm:text-6xl font-bold text-indigoHan shadow-inner select-none">
-                ㅏ
+        <!-- 教學資訊卡片 -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5">
+
+          <!-- 模式一：韓語 40 音教學內容 -->
+          <div id="detail40View">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <!-- 當前大字展示框 -->
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-paper border-2 border-indigoHan/20 flex items-center justify-center shadow-inner shrink-0">
+                  <span id="displayChar" class="font-hangul text-5xl sm:text-6xl font-black text-indigoHan leading-none select-none">ㅏ</span>
+                </div>
+
+                <!-- 拼音與分類標籤 -->
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span id="displayCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigoHan/10 text-indigoHan">基本母音</span>
+                    <span id="displayStrokes" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-600">2 畫</span>
+                    <span id="displayMasteredBadge" class="hidden text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✓ 已熟練</span>
+                  </div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs text-stone-500">羅馬拼音：</span>
+                    <span id="displayRomaji" class="font-mono font-bold text-coralHan text-lg">a</span>
+                  </div>
+                  <p id="displayZhHint" class="text-xs sm:text-sm text-stone-600 leading-relaxed mt-1">近似中文「啊」，嘴巴自然張大發音。</p>
+                </div>
               </div>
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span id="displayCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigoHan/10 text-indigoHan">基本母音</span>
-                  <span id="displayStrokes" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-600">2 畫</span>
+
+              <!-- 40音語音朗讀與語速切換 -->
+              <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                <button id="speak40Btn" class="flex-1 sm:flex-none w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white font-medium text-sm shadow-sm transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                  </svg>
+                  <span>聆聽發音</span>
+                </button>
+                <div class="speed-toggle inline-flex rounded-xl bg-stone-100 p-1 text-xs font-medium border border-stone-200">
+                  <button data-rate="0.95" class="speed-btn px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all">🔊 正常</button>
+                  <button data-rate="0.65" class="speed-btn px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all">🐢 慢速</button>
                 </div>
-                <div class="flex items-baseline gap-2.5">
-                  <h2 id="displayRomaji" class="text-2xl sm:text-3xl font-bold text-ink tracking-wide">a</h2>
-                  <span id="displayMasteredBadge" class="hidden text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✓ 已熟練</span>
-                </div>
-                <p id="displayZhHint" class="text-sm text-stone-600 mt-1 leading-relaxed"></p>
               </div>
             </div>
 
-            <!-- 右側：發音控制區 -->
-            <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
-              <button id="speakBtn" class="flex-1 sm:flex-none w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white font-medium text-sm shadow-sm transition-all">
-                <!-- 喇叭圖示 SVG -->
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
-                </svg>
-                <span>聆聽發音</span>
-              </button>
+            <!-- 筆順提示與單字範例 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-stone-100">
+              <div class="bg-paper rounded-xl p-3 border border-stone-200/70">
+                <div class="text-xs font-semibold text-stone-500 mb-1 flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-coralHan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                  </svg>
+                  筆順方向提示
+                </div>
+                <p id="displayStrokeOrder" class="text-sm text-ink leading-relaxed"></p>
+              </div>
 
-              <!-- 語速切換 -->
-              <div class="inline-flex rounded-xl bg-stone-100 p-1 text-xs font-medium border border-stone-200">
-                <button id="speedNormal" class="px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all">正常</button>
-                <button id="speedSlow" class="px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all">慢速</button>
+              <div class="bg-paper rounded-xl p-3 border border-stone-200/70 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-stone-500 mb-1">實用單字範例</div>
+                  <div class="flex items-baseline gap-2">
+                    <span id="displayExampleWord" class="font-hangul text-lg font-bold text-indigoHan"></span>
+                    <span id="displayExampleRomaji" class="text-xs text-stone-500"></span>
+                  </div>
+                  <div id="displayExampleMeaning" class="text-sm text-stone-700"></div>
+                </div>
+                <button id="speakExampleBtn" title="朗讀例字" class="p-2.5 rounded-xl bg-white border border-stone-200 text-indigoHan hover:bg-indigoHan hover:text-white active:scale-95 transition-all shadow-sm shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- 筆順提示與例字 -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5 pt-4 border-t border-stone-100">
-            <!-- 筆順方向 -->
-            <div class="bg-paper rounded-xl p-3.5 border border-stone-200/70">
-              <div class="text-xs font-semibold text-stone-500 mb-1 flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-coralHan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
-                </svg>
-                筆順方向提示
+          <!-- 模式二：旅行與自訂字句教學內容 -->
+          <div id="detailTravelView" class="hidden">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span id="travelCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-coralHan/10 text-coralHan">👋 基本問候</span>
+                  <span id="travelMasteredBadge" class="hidden text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✓ 已熟練</span>
+                  <!-- 自訂項目專屬編輯與刪除按鈕 -->
+                  <div id="customItemActions" class="hidden inline-flex items-center gap-1.5 ml-auto sm:ml-1">
+                    <button id="editCustomItemBtn" class="px-2 py-0.5 rounded-lg bg-indigoHan/10 hover:bg-indigoHan hover:text-white text-indigoHan text-xs font-medium transition-all">
+                      ✏️ 編輯
+                    </button>
+                    <button id="deleteCustomItemBtn" class="px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-500 hover:text-white text-red-600 text-xs font-medium transition-all">
+                      🗑️ 刪除
+                    </button>
+                  </div>
+                </div>
+                <h2 id="travelKorean" class="font-hangul text-2xl sm:text-3xl font-bold text-indigoHan tracking-wide leading-snug break-words">안녕하세요</h2>
+                <p id="travelMeaning" class="text-base sm:text-lg font-bold text-ink mt-1">你好</p>
+
+                <!-- 諧音顯示與快捷修改區 -->
+                <div class="mt-2 flex flex-col gap-1.5">
+                  <div id="homophoneDisplayRow" class="flex flex-wrap items-center gap-2 text-sm">
+                    <span class="text-stone-600"><strong class="text-stone-500 font-medium">諧音：</strong><span id="travelHomophone" class="text-coralHan font-bold">安妞哈塞優</span></span>
+                    <button id="quickEditHomophoneBtn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-paper hover:bg-coralHan/10 border border-stone-200 hover:border-coralHan/40 text-xs text-stone-600 hover:text-coralHan transition-all">
+                      ✏️ 修改諧音
+                    </button>
+                  </div>
+
+                  <!-- 行內快速修改諧音輸入列 -->
+                  <div id="homophoneInlineEditRow" class="hidden flex items-center gap-1.5 max-w-md">
+                    <input id="inlineHomophoneInput" type="text" placeholder="輸入自訂中文諧音..." class="flex-1 px-2.5 py-1 rounded-lg border border-coralHan text-sm font-medium text-ink bg-paper/50 outline-none focus:ring-2 focus:ring-coralHan/30" />
+                    <button id="saveInlineHomophoneBtn" class="px-3 py-1 rounded-lg bg-coralHan text-white text-xs font-bold hover:bg-coralHanLight transition-all shrink-0">儲存</button>
+                    <button id="cancelInlineHomophoneBtn" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-600 text-xs font-medium hover:bg-stone-200 transition-all shrink-0">取消</button>
+                  </div>
+
+                  <div class="text-stone-500 font-mono text-xs"><span id="travelRomaji">an-nyeong-ha-se-yo</span></div>
+                </div>
               </div>
-              <p id="displayStrokeOrder" class="text-sm text-ink leading-relaxed"></p>
+
+              <!-- 旅行語音控制 -->
+              <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                <button id="speakTravelFullBtn" class="flex-1 sm:flex-none w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white font-medium text-sm shadow-sm transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                  </svg>
+                  <span>朗讀整句</span>
+                </button>
+                <div class="speed-toggle inline-flex rounded-xl bg-stone-100 p-1 text-xs font-medium border border-stone-200">
+                  <button data-rate="0.95" class="speed-btn px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all">🔊 正常</button>
+                  <button data-rate="0.65" class="speed-btn px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all">🐢 慢速</button>
+                </div>
+              </div>
             </div>
 
-            <!-- 相關例字 -->
-            <div class="bg-paper rounded-xl p-3.5 border border-stone-200/70 flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs font-semibold text-stone-500 mb-1">實用單字範例</div>
-                <div class="flex items-baseline gap-2">
-                  <span id="displayExampleWord" class="font-hangul text-lg font-bold text-indigoHan"></span>
-                  <span id="displayExampleRomaji" class="text-xs text-stone-500"></span>
+            <!-- 旅行模式專用：逐字大格 / 整詞橫排 切換與拆字方塊列 -->
+            <div class="mt-4 pt-4 border-t border-stone-100 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-stone-500">字帖練習檢視</span>
+                <div class="inline-flex rounded-xl bg-paperDark p-1 border border-stone-200 text-xs font-medium">
+                  <button id="viewSingleBtn" class="px-3 py-1.5 rounded-lg bg-white text-indigoHan font-bold shadow-sm transition-all">逐字大格描紅</button>
+                  <button id="viewFullBtn" class="px-3 py-1.5 rounded-lg text-stone-600 hover:text-indigoHan transition-all">整詞橫排字帖</button>
                 </div>
-                <div id="displayExampleMeaning" class="text-sm text-stone-700"></div>
               </div>
-              <button id="speakExampleBtn" title="朗讀例字" class="p-2.5 rounded-xl bg-white border border-stone-200 text-indigoHan hover:bg-indigoHan hover:text-white active:scale-95 transition-all shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
-                </svg>
-              </button>
+
+              <!-- 逐字拆解方塊列 (僅在逐字大格模式顯示) -->
+              <div id="travelCharPickerWrap" class="flex flex-col gap-2">
+                <div class="flex items-center justify-between text-xs text-stone-500">
+                  <span>點選下方單字方塊進行放大描紅：</span>
+                  <button id="speakSingleCharBtn" class="text-indigoHan hover:underline font-medium inline-flex items-center gap-1">
+                    🔊 唸此單字
+                  </button>
+                </div>
+                <div id="travelCharBlocks" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- 螢幕手寫字帖練習區 -->
-        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
-          <!-- 標題與顯示開關 -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col gap-3.5">
+          <!-- 標題列與鎖定畫面按鈕 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h3 class="font-bold text-ink text-base">手寫字帖練習區</h3>
-              <span class="text-xs text-stone-400 hidden sm:inline">支援滑鼠 / 觸控螢幕 / 觸控筆</span>
+              <span id="canvasModeHint" class="text-xs text-stone-400 hidden sm:inline">防誤觸模式已啟用</span>
             </div>
 
-            <!-- 描紅與輔助線開關 -->
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer bg-paper px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-700 select-none">
+            <!-- 顯眼的「鎖定畫面」防誤觸開關 -->
+            <button id="lockScreenBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all active:scale-95 shadow-sm bg-paper text-ink border-stone-300 hover:border-indigoHan">
+              <span id="lockIcon">🔓</span>
+              <span id="lockText">鎖定畫面防捲動</span>
+            </button>
+          </div>
+
+          <!-- 畫布設定列：描紅開關、透明度、格線樣式 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-paper/70 px-3 py-2 rounded-xl border border-stone-200/70">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-stone-700 select-none">
                 <input id="toggleTrace" type="checkbox" checked class="w-4 h-4 accent-indigoHan rounded cursor-pointer" />
                 <span>描紅字帖</span>
               </label>
 
-              <select id="gridStyleSelect" class="bg-paper px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-700 outline-none focus:border-indigoHan cursor-pointer">
-                <option value="mi">米字格</option>
-                <option value="cross">十字虛線</option>
-                <option value="none">空白畫布</option>
-              </select>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs text-stone-500">透明度</span>
+                <input id="traceOpacity" type="range" min="10" max="60" value="18" class="w-20 accent-indigoHan cursor-pointer" />
+                <span id="traceOpacityVal" class="text-[11px] font-mono text-stone-500 w-7">18%</span>
+              </div>
+            </div>
+
+            <select id="gridStyleSelect" class="bg-white px-2.5 py-1 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 outline-none focus:border-indigoHan cursor-pointer">
+              <option value="mi">米字格</option>
+              <option value="tian">田字格</option>
+              <option value="none">空白格</option>
+            </select>
+          </div>
+
+          <!-- 畫布外層容器 (自適應手機寬度並留有舒適邊距) -->
+          <div class="w-full flex justify-center py-1">
+            <div id="canvasWrapper" class="w-full max-w-[380px] aspect-square relative rounded-2xl overflow-hidden border-2 border-stone-300 bg-[#FFFEFC] shadow-inner">
+              <canvas id="writingCanvas" class="w-full h-full"></canvas>
             </div>
           </div>
 
-          <!-- 畫布容器 (保持正方形且響應式縮放) -->
-          <div class="w-full max-w-[380px] mx-auto aspect-square relative rounded-2xl overflow-hidden border-2 border-stone-300 bg-[#FFFEFC] shadow-inner">
-            <canvas id="writingCanvas" class="w-full h-full block"></canvas>
+          <!-- 旅行逐字模式專用：上一個字 / 下一個字快速切換 -->
+          <div id="travelCharNav" class="hidden flex items-center justify-center gap-3">
+            <button id="prevCharBtn" class="px-3.5 py-1.5 rounded-xl bg-paper border border-stone-200 hover:border-indigoHan text-xs font-medium text-stone-700 active:scale-95 transition-all">
+              ← 上一個字
+            </button>
+            <span id="charStepIndicator" class="text-xs font-bold text-indigoHan font-mono">1 / 5</span>
+            <button id="nextCharBtn" class="px-3.5 py-1.5 rounded-xl bg-paper border border-stone-200 hover:border-indigoHan text-xs font-medium text-stone-700 active:scale-95 transition-all">
+              下一個字 →
+            </button>
           </div>
 
           <!-- 筆刷工具列 -->
           <div class="flex flex-wrap items-center justify-between gap-3 bg-paper p-3 rounded-xl border border-stone-200/80">
-            <!-- 筆刷顏色 -->
+            <!-- 4 種筆色 -->
             <div class="flex items-center gap-2">
-              <span class="text-xs text-stone-500 font-medium mr-1">筆色</span>
+              <span class="text-xs text-stone-500 font-medium">筆色</span>
               <button data-color="#1E293B" title="墨黑" class="color-btn w-7 h-7 rounded-full bg-[#1E293B] ring-2 ring-offset-2 ring-indigoHan transition-transform hover:scale-110"></button>
-              <button data-color="#2B4C7E" title="韓風藍" class="color-btn w-7 h-7 rounded-full bg-[#2B4C7E] ring-offset-2 transition-transform hover:scale-110"></button>
-              <button data-color="#E86A58" title="珊瑚紅" class="color-btn w-7 h-7 rounded-full bg-[#E86A58] ring-offset-2 transition-transform hover:scale-110"></button>
-              <button data-color="#2D6A4F" title="松葉綠" class="color-btn w-7 h-7 rounded-full bg-[#2D6A4F] ring-offset-2 transition-transform hover:scale-110"></button>
+              <button data-color="#2B4C7E" title="深藍" class="color-btn w-7 h-7 rounded-full bg-[#2B4C7E] ring-offset-2 transition-transform hover:scale-110"></button>
+              <button data-color="#D95D4B" title="朱紅" class="color-btn w-7 h-7 rounded-full bg-[#D95D4B] ring-offset-2 transition-transform hover:scale-110"></button>
+              <button data-color="#2D6A4F" title="松綠" class="color-btn w-7 h-7 rounded-full bg-[#2D6A4F] ring-offset-2 transition-transform hover:scale-110"></button>
             </div>
 
-            <!-- 筆刷粗細 -->
+            <!-- 筆畫粗細 -->
             <div class="flex items-center gap-2">
               <span class="text-xs text-stone-500 font-medium">粗細</span>
-              <input id="brushSize" type="range" min="4" max="24" value="12" class="w-24 sm:w-28 accent-indigoHan cursor-pointer" />
-              <span id="brushSizeVal" class="text-xs text-stone-600 font-mono w-5 text-right">12</span>
+              <input id="brushSize" type="range" min="3" max="22" value="10" class="w-20 sm:w-24 accent-indigoHan cursor-pointer" />
+              <span id="brushSizeVal" class="text-xs text-stone-600 font-mono w-5 text-right">10</span>
             </div>
 
             <!-- 復原與清除 -->
             <div class="flex items-center gap-2 ml-auto sm:ml-0">
-              <button id="undoBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 active:scale-95 text-xs font-medium transition-all shadow-sm">
+              <button id="undoBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 active:scale-95 text-xs font-medium transition-all shadow-sm">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                 </svg>
                 復原
               </button>
-              <button id="clearBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-coralHan/40 text-coralHan hover:bg-coralHan hover:text-white active:scale-95 text-xs font-medium transition-all shadow-sm">
+              <button id="clearBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-coralHan/40 text-coralHan hover:bg-coralHan hover:text-white active:scale-95 text-xs font-medium transition-all shadow-sm">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                 </svg>
-                清除重寫
+                清除
               </button>
             </div>
           </div>
 
-          <!-- 底部操作列：上一個 / 標記已熟練 / 下一個 -->
+          <!-- 底部操作列：上一個項目 / 標記已熟練 / 下一個項目 -->
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
-            <button id="prevBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
+            <button id="prevItemBtn" class="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
               </svg>
               上一個
             </button>
 
-            <button id="masterBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border">
-              <!-- 由 JS 動態更新狀態 -->
+            <button id="masterBtn" class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border">
+              <!-- 由 JS 動態更新 -->
             </button>
 
-            <button id="nextBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
+            <button id="nextItemBtn" class="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-sm transition-all">
               下一個
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
@@ -319,24 +462,156 @@
     </div>
   </main>
 
+  <!-- 鎖定畫面時的浮動快速解鎖按鈕（確保小螢幕永遠可輕鬆解鎖） -->
+  <button id="floatingUnlockBtn" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-full bg-coralHan text-white font-bold text-xs shadow-lg flex items-center gap-1.5 active:scale-95 transition-all">
+    <span>🔓</span>
+    <span>解除鎖定</span>
+  </button>
+
+  <!-- 新增 / 編輯自訂韓文與中文單字句子 Modal -->
+  <div id="customWordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/60 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-stone-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Modal 頂部標題 -->
+      <div class="px-5 py-4 bg-paper border-b border-stone-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-coralHan text-white flex items-center justify-center font-bold text-sm">＋</span>
+          <h3 id="modalTitle" class="font-bold text-ink text-base sm:text-lg">新增自訂韓文／中文單字句子</h3>
+        </div>
+        <button id="closeModalBtn" class="w-8 h-8 rounded-lg text-stone-400 hover:text-ink hover:bg-stone-200/70 flex items-center justify-center transition-all text-lg">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal 內容區 (可捲動) -->
+      <div class="p-5 overflow-y-auto flex flex-col gap-4">
+        <!-- 雙向翻譯模式切換頁籤 -->
+        <div id="directionTabs" class="grid grid-cols-2 gap-1.5 p-1 bg-paperDark rounded-xl border border-stone-200">
+          <button type="button" id="dirKoToZhBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigoHan shadow-sm">
+            🇰🇷 韓文 ➔ 翻中文
+          </button>
+          <button type="button" id="dirZhToKoBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-indigoHan">
+            🇹🇼 中文 ➔ 翻韓文
+          </button>
+        </div>
+
+        <!-- 方向一：韓文輸入與 AI 翻譯按鈕 -->
+        <div id="koInputSection" class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="modalKoreanInput" class="text-xs font-bold text-stone-700">1. 輸入韓文單字或句子 <span class="text-coralHan">*</span></label>
+            <button type="button" id="previewModalKoBtn" class="text-xs text-indigoHan hover:underline font-medium">🔊 試聽韓文發音</button>
+          </div>
+          <input id="modalKoreanInput" type="text" placeholder="例如：아이스 아메리카노 한 잔 주세요" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-indigoHan focus:ring-2 focus:ring-indigoHan/20 font-hangul text-base sm:text-lg text-ink outline-none transition-all" />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-stone-400">輸入韓文時系統會即時自動產生下方諧音與拼音</span>
+            <button type="button" id="aiKoToZhBtn" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white text-xs font-bold shadow-sm transition-all">
+              <span>✨</span>
+              <span>AI 翻譯中文並優化諧音</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 方向二：中文輸入與 AI 翻譯按鈕 -->
+        <div id="zhInputSection" class="hidden flex flex-col gap-2">
+          <label for="modalZhSourceInput" class="text-xs font-bold text-stone-700">1. 輸入繁體中文單字或句子 <span class="text-coralHan">*</span></label>
+          <input id="modalZhSourceInput" type="text" placeholder="例如：請問洗手間在哪裡？ / 請幫我去冰" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-indigoHan focus:ring-2 focus:ring-indigoHan/20 text-sm sm:text-base text-ink outline-none transition-all" />
+          <div class="flex justify-end">
+            <button type="button" id="aiZhToKoBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigoHan hover:bg-indigoHanLight active:scale-95 text-white text-xs font-bold shadow-sm transition-all">
+              <span>✨</span>
+              <span>AI 翻譯韓文並生成諧音</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- AI 載入狀態列 -->
+        <div id="aiLoadingBanner" class="hidden px-3.5 py-2.5 rounded-xl bg-indigoHan/10 border border-indigoHan/20 text-indigoHan text-xs font-medium flex items-center gap-2">
+          <svg class="animate-spin h-4 w-4 text-indigoHan shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span id="aiLoadingText">正在透過 AI 翻譯並產生道地台灣諧音...</span>
+        </div>
+
+        <!-- 結果與自訂可編輯欄位區 -->
+        <div class="bg-paper p-3.5 rounded-xl border border-stone-200 flex flex-col gap-3">
+          <div class="text-xs font-bold text-stone-600 flex items-center justify-between">
+            <span>2. 確認與微調字帖內容（所有欄位皆可自由修改）</span>
+          </div>
+
+          <!-- 韓文結果欄 (在中文翻韓文模式顯示) -->
+          <div id="modalKoreanResultWrap" class="hidden flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <label for="modalKoreanResultInput" class="text-xs font-medium text-stone-600">韓文單字／句子 <span class="text-coralHan">*</span></label>
+              <button type="button" id="previewModalKoResultBtn" class="text-xs text-indigoHan hover:underline font-medium">🔊 試聽韓文</button>
+            </div>
+            <input id="modalKoreanResultInput" type="text" placeholder="AI 翻譯後的韓文將顯示於此，也可手動輸入" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-hangul text-base text-indigoHan font-bold outline-none focus:border-indigoHan" />
+          </div>
+
+          <!-- 繁體中文意思欄 -->
+          <div class="flex flex-col gap-1">
+            <label for="modalMeaningInput" class="text-xs font-medium text-stone-600">繁體中文意思 <span class="text-coralHan">*</span></label>
+            <input id="modalMeaningInput" type="text" placeholder="例如：請給我一杯冰美式咖啡" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-ink outline-none focus:border-indigoHan" />
+          </div>
+
+          <!-- 中文諧音標註欄（重點可修改） -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <label for="modalHomophoneInput" class="text-xs font-bold text-coralHan">中文諧音標註（可自訂修改）</label>
+              <button type="button" id="regenAutoHomophoneBtn" class="text-[11px] text-stone-500 hover:text-indigoHan underline">重新依韓文自動產生</button>
+            </div>
+            <input id="modalHomophoneInput" type="text" placeholder="系統已自動產生諧音，您可依個人發音習慣自由修改" class="w-full px-3 py-2 rounded-lg border-2 border-coralHan/40 focus:border-coralHan bg-white text-sm font-bold text-coralHan outline-none" />
+            <p class="text-[11px] text-stone-500">💡 系統已自動產生諧音，您可依個人發音習慣自由修改</p>
+          </div>
+
+          <!-- 羅馬拼音欄 -->
+          <div class="flex flex-col gap-1">
+            <label for="modalRomajiInput" class="text-xs font-medium text-stone-600">羅馬拼音</label>
+            <input id="modalRomajiInput" type="text" placeholder="例如：a-i-seu a-me-ri-ka-no han jan ju-se-yo" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-mono text-xs text-stone-700 outline-none focus:border-indigoHan" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal 底部按鈕列 -->
+      <div class="px-5 py-3.5 bg-paper border-t border-stone-200 flex items-center justify-end gap-2">
+        <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs sm:text-sm font-medium transition-all">
+          取消
+        </button>
+        <button type="button" id="saveCustomWordBtn" class="px-5 py-2 rounded-xl bg-coralHan hover:bg-coralHanLight active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+          儲存至我的自訂字庫
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量確認對話框 (取代 confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-stone-200 shadow-xl p-5 flex flex-col gap-4">
+      <h4 class="font-bold text-ink text-base">確認刪除自訂字句</h4>
+      <p id="confirmMessage" class="text-sm text-stone-600 leading-relaxed">確定要刪除這筆自訂字句嗎？刪除後將無法復原。</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-medium">取消</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 頁尾 -->
   <footer class="text-center py-4 text-xs text-stone-400 border-t border-stone-200/60 mt-4">
-    韓語40音互動學習字帖 • 練習進度會自動儲存於您的瀏覽器中
+    韓語40音與旅行字句・手寫字帖 • 完全離線可用，進度自動儲存於瀏覽器
   </footer>
 
-  <!-- 輕量提示訊息 (Toast) 容器，取代 alert() -->
+  <!-- 輕量提示訊息 (Toast) 容器 -->
   <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
   <script>
     /**
      * =========================================================================
      * 1. 韓語 40 音完整資料庫
-     * 包含：基本母音(10)、複合母音(11)、基本子音(14)、雙子音(5)
      * =========================================================================
      */
-    const KOREAN_DATA = {
+    const KOREAN_40_DATA = {
       basicVowels: {
-        label: '基本母音',
+        label: '基本母音 (10)',
+        shortLabel: '基本母音',
         desc: '韓語最基礎的 10 個母音，由天(・)、地(ㅡ)、人(ㅣ)三要素構成。',
         items: [
           { char: 'ㅏ', speak: '아', romaji: 'a', zhHint: '近似中文「啊」，嘴巴自然張大發音。', strokes: 2, strokeOrder: '① 由上往下畫一豎 ② 由左往右畫一短橫', example: { word: '아이', romaji: 'a-i', meaning: '小孩' } },
@@ -352,7 +627,8 @@
         ]
       },
       compoundVowels: {
-        label: '複合母音',
+        label: '複合母音 (11)',
+        shortLabel: '複合母音',
         desc: '由兩個以上的基本母音組合而成，共 11 個。',
         items: [
           { char: 'ㅐ', speak: '애', romaji: 'ae', zhHint: '近似英文 apple 的 a，嘴巴比 ㅔ 略張大。', strokes: 3, strokeOrder: '① 左豎 ② 中短橫 ③ 右豎', example: { word: '개미', romaji: 'gae-mi', meaning: '螞蟻' } },
@@ -369,7 +645,8 @@
         ]
       },
       basicConsonants: {
-        label: '基本子音',
+        label: '基本子音 (14)',
+        shortLabel: '基本子音',
         desc: '14 個基本子音，字形仿照人類發音器官（舌、唇、齒、喉）的形狀。',
         items: [
           { char: 'ㄱ', speak: '기역', romaji: 'g / k', zhHint: '字首唸輕送氣 k，字中唸不送氣 g（近似注音ㄍ）。', strokes: 1, strokeOrder: '① 一筆完成：由左往右橫折往下', example: { word: '가방', romaji: 'ga-bang', meaning: '包包' } },
@@ -389,7 +666,8 @@
         ]
       },
       doubleConsonants: {
-        label: '雙子音',
+        label: '雙子音 (5)',
+        shortLabel: '雙子音',
         desc: '由 5 個基本子音重疊而成的緊音（硬音），發音時喉部用力、幾乎不送氣。',
         items: [
           { char: 'ㄲ', speak: '쌍기역', romaji: 'kk', zhHint: '緊音，喉嚨緊繃用力發出不送氣的「ㄍ」。', strokes: 2, strokeOrder: '① 左側寫 ㄱ ② 右側緊鄰再寫一個 ㄱ', example: { word: '꼬리', romaji: 'kko-ri', meaning: '尾巴' } },
@@ -401,60 +679,310 @@
       }
     };
 
-    // 將所有 40 音攤平為線性陣列，方便「上一個 / 下一個」切換
-    const ALL_ITEMS = [];
-    Object.keys(KOREAN_DATA).forEach((catKey) => {
-      KOREAN_DATA[catKey].items.forEach((item, idx) => {
-        ALL_ITEMS.push({
+    /**
+     * =========================================================================
+     * 2. 旅行常用單字與句子資料庫 (五大情境，共 27 組高頻詞句)
+     * =========================================================================
+     */
+    const TRAVEL_DATA = {
+      greetings: {
+        label: '👋 基本問候',
+        desc: '韓國旅遊最必備的禮貌問候與回應，開口拉近距離。',
+        items: [
+          { id: 't_g1', korean: '안녕하세요', meaning: '你好', romaji: 'an-nyeong-ha-se-yo', homophone: '安妞哈塞優' },
+          { id: 't_g2', korean: '감사합니다', meaning: '謝謝', romaji: 'gam-sa-ham-ni-da', homophone: '康撒哈米達' },
+          { id: 't_g3', korean: '죄송합니다', meaning: '對不起', romaji: 'joe-song-ham-ni-da', homophone: '推松哈米達' },
+          { id: 't_g4', korean: '네', meaning: '是 / 好的', romaji: 'ne', homophone: '內' },
+          { id: 't_g5', korean: '아니요', meaning: '不是 / 不用', romaji: 'a-ni-yo', homophone: '阿尼優' },
+          { id: 't_g6', korean: '잠시만요', meaning: '請稍等一下 / 借過', romaji: 'jam-si-man-yo', homophone: '詹西曼優' },
+        ]
+      },
+      dining: {
+        label: '🍜 餐廳點餐',
+        desc: '走進韓國食堂、咖啡廳必學的點餐、客製口味與結帳用語。',
+        items: [
+          { id: 't_d1', korean: '이거 주세요', meaning: '請給我這個', romaji: 'i-geo ju-se-yo', homophone: '伊勾 主塞優' },
+          { id: 't_d2', korean: '맛있어요', meaning: '很好吃', romaji: 'ma-si-sseo-yo', homophone: '馬西搜優' },
+          { id: 't_d3', korean: '물 좀 주세요', meaning: '請給我一點水', romaji: 'mul jom ju-se-yo', homophone: '木 宗 主塞優' },
+          { id: 't_d4', korean: '안 맵게 해 주세요', meaning: '請做不辣的', romaji: 'an maep-ge hae ju-se-yo', homophone: '安 咩給 黑 主塞優' },
+          { id: 't_d5', korean: '계산해 주세요', meaning: '請結帳', romaji: 'gye-san-hae ju-se-yo', homophone: '給三黑 主塞優' },
+          { id: 't_d6', korean: '포장해 주세요', meaning: '請幫我外帶', romaji: 'po-jang-hae ju-se-yo', homophone: '波張黑 主塞優' },
+        ]
+      },
+      shopping: {
+        label: '🛍️ 購物逛街',
+        desc: '明洞、弘大、地下街血拼必備的詢價、刷卡與袋子用語。',
+        items: [
+          { id: 't_s1', korean: '얼마예요?', meaning: '多少錢？', romaji: 'eol-ma-ye-yo', homophone: '歐馬耶優？' },
+          { id: 't_s2', korean: '카드 돼요?', meaning: '可以刷卡嗎？', romaji: 'ka-deu dwae-yo', homophone: '卡的 推優？' },
+          { id: 't_s3', korean: '봉투 주세요', meaning: '請給我袋子', romaji: 'bong-tu ju-se-yo', homophone: '崩吐 主塞優' },
+          { id: 't_s4', korean: '깎아 주세요', meaning: '請算便宜一點', romaji: 'kka-kka ju-se-yo', homophone: '嘎嘎 主塞優' },
+          { id: 't_s5', korean: '구경만 할게요', meaning: '我只是看看', romaji: 'gu-gyeong-man hal-ge-yo', homophone: '古宮曼 哈給優' },
+        ]
+      },
+      transport: {
+        label: '🚇 交通問路',
+        desc: '搭地鐵、公車、計程車與尋找洗手間的實用單字與句子。',
+        items: [
+          { id: 't_t1', korean: '화장실 어디예요?', meaning: '廁所在哪裡？', romaji: 'hwa-jang-sil eo-di-ye-yo', homophone: '花張西 歐滴耶優？' },
+          { id: 't_t2', korean: '지하철역', meaning: '地鐵站', romaji: 'ji-ha-cheol-yeok', homophone: '基哈秋由' },
+          { id: 't_t3', korean: '버스 정류장', meaning: '公車站', romaji: 'beo-seu jeong-nyu-jang', homophone: '波斯 宗紐張' },
+          { id: 't_t4', korean: '여기 가 주세요', meaning: '請載我到這裡', romaji: 'yeo-gi ga ju-se-yo', homophone: '優基 嘎 主塞優' },
+          { id: 't_t5', korean: '직진하세요', meaning: '請直走', romaji: 'jik-jin-ha-se-yo', homophone: '基金哈塞優' },
+        ]
+      },
+      hotel: {
+        label: '🏨 住宿與求助',
+        desc: '飯店入住、詢問 Wi-Fi、寄放行李與緊急求助用語。',
+        items: [
+          { id: 't_h1', korean: '체크인', meaning: '辦理入住', romaji: 'che-keu-in', homophone: '切克印' },
+          { id: 't_h2', korean: '와이파이 비밀번호', meaning: 'Wi-Fi 密碼', romaji: 'wa-i-pa-i bi-mil-beon-ho', homophone: '哇伊帕伊 畢米蹦厚' },
+          { id: 't_h3', korean: '짐 보관', meaning: '寄放行李', romaji: 'jim bo-gwan', homophone: '金 波關' },
+          { id: 't_h4', korean: '도와주세요', meaning: '請幫幫我', romaji: 'do-wa-ju-se-yo', homophone: '多哇主塞優' },
+          { id: 't_h5', korean: '괜찮아요', meaning: '沒關係 / 可以', romaji: 'gwaen-cha-na-yo', homophone: '關洽那優' },
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 2.5 內建韓文音節轉台灣中文諧音與羅馬拼音演算法 (離線可用)
+     * =========================================================================
+     */
+    const HANGUL_INITIALS_ROM = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+    const HANGUL_MEDIALS_ROM  = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+    const HANGUL_FINALS_ROM   = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'p', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+
+    // 常見完整韓文音節對應台灣直覺諧音對照表 (優先匹配，更貼近自然口語)
+    const COMMON_SYLLABLE_ZH = {
+      '감': '康', '사': '撒', '합': '哈姆', '니': '尼', '다': '達',
+      '안': '安', '녕': '妞', '하': '哈', '세': '塞', '요': '優',
+      '죄': '推', '송': '松', '네': '內', '아': '阿', '오': '歐',
+      '잠': '詹', '시': '西', '만': '曼', '이': '伊', '거': '勾',
+      '주': '主', '맛': '馬', '있': '西', '어': '搜', '물': '木',
+      '좀': '宗', '맵': '咩', '게': '給', '해': '黑', '계': '給',
+      '산': '三', '포': '波', '장': '張', '얼': '歐', '마': '馬',
+      '예': '耶', '카': '卡', '드': '的', '돼': '推', '봉': '崩',
+      '투': '吐', '깎': '嘎', '구': '古', '경': '宮', '할': '哈',
+      '화': '花', '실': '西', '디': '滴', '지': '基', '철': '秋',
+      '역': '由', '버': '波', '스': '斯', '정': '宗', '류': '紐',
+      '여': '優', '기': '基', '가': '嘎', '직': '基', '진': '金',
+      '체': '切', '크': '克', '인': '印', '와': '哇', '파': '帕',
+      '비': '畢', '밀': '米', '번': '蹦', '호': '厚', '짐': '金',
+      '보': '波', '관': '關', '도': '多', '괜': '關', '찮': '洽',
+      '나': '那', '한': '韓', '잔': '贊', '메': '美', '리': '利',
+      '노': '諾', '커': '咖', '피': '啡', '라': '拉', '떼': '鐵',
+      '차': '茶', '맥': '麥', '소': '燒', '밥': '巴', '빵': '胖',
+      '김': '金', '치': '奇', '불': '布', '고': '古', '삼': '三',
+      '겹': '格', '살': '撒', '떡': '豆', '볶': '波', '면': '麵'
+    };
+
+    // 聲母 + 韻母組合對應台灣中文諧音 (當不在常見字表時自動推算)
+    const INITIAL_ZH_GROUP = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', 'zero', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+    const SYLLABLE_MATRIX = {
+      zero: ['阿', '愛', '呀', '耶', '歐', '欸', '唷', '耶', '歐', '哇', '喂', '喂', '優', '烏', '窩', '喂', '威', '優', '額', '威', '伊'],
+      g:    ['嘎', '給', '갸', '걔', '勾', '給', 'gyo', 'gye', '古', '瓜', '乖', '乖', 'gyo', '古', '郭', '歸', '歸', 'gyu', '格', '歸', '基'],
+      kk:   ['嘎', '給', '갸', '걔', '勾', '給', 'gyo', 'gye', '古', '瓜', '乖', '乖', 'gyo', '古', '郭', '歸', '歸', 'gyu', '格', '歸', '基'],
+      n:    ['那', '內', '냐', '녜', '諾', '內', '妞', '捏', '努', '놔', '놰', '뇌', '紐', '努', '눠', '눼', '뉘', '紐', '呢', '늬', '尼'],
+      d:    ['達', '데', '댜', '뎨', '多', '데', '됴', '뎡', '都', '돠', '돼', '되', '듀', '杜', '둬', '뒈', '뒤', '듀', '得', '듸', '滴'],
+      tt:   ['達', '데', '댜', '뎨', '多', '데', '됴', '뎡', '都', '돠', '돼', '되', '듀', '杜', '둬', '뒈', '뒤', '듀', '得', '듸', '滴'],
+      r:    ['拉', '雷', '랴', '례', '羅', '雷', '료', '례', '魯', '롸', '뢔', '뢰', '류', '路', '뤄', '뤠', '뤼', '류', '勒', '릐', '利'],
+      m:    ['馬', '咩', '먀', '몌', '摸', '咩', '묘', '몌', '莫', '뫄', '뫠', '뫼', '묘', '木', '뭐', '뭬', '뮈', '뮤', '麼', '믜', '米'],
+      b:    ['巴', '貝', '뱌', '볘', '波', '貝', '뵤', '볘', '布', '봐', '봬', '뵈', '뵤', '布', '붜', '붸', '뷔', '뷰', '勃', '븨', '畢'],
+      pp:   ['巴', '貝', '뱌', '볘', '波', '貝', '뵤', '볘', '布', '봐', '봬', '뵈', '뵤', '布', '붜', '붸', '뷔', '뷰', '勃', '븨', '畢'],
+      s:    ['撒', '塞', '샤', '셰', '搜', '塞', '쇼', '셰', '蘇', '솨', '쇄', '쇠', '쇼', '蘇', '숴', '쉐', '쉬', '슈', '斯', '싀', '西'],
+      ss:   ['撒', '塞', '샤', '셰', '搜', '塞', '쇼', '셰', '蘇', '솨', '쇄', '쇠', '쇼', '蘇', '숴', '쉐', '쉬', '슈', '斯', '싀', '西'],
+      j:    ['札', '接', '쟈', '졔', '佐', '接', '죠', '졔', '祖', '좌', '좨', '죄', '죠', '主', '줘', '줴', '쥐', '쥬', '茲', '즤', '基'],
+      jj:   ['札', '接', '쟈', '졔', '佐', '接', '죠', '졔', '祖', '좌', '좨', '죄', '죠', '主', '줘', '줴', '쥐', '쥬', '茲', '즤', '基'],
+      ch:   ['洽', '切', '챠', '쳬', '秋', '切', '쵸', '쳬', '初', '촤', '쵀', '최', '쵸', '出', '춰', '췌', '취', '츄', '次', '츼', '奇'],
+      k:    ['卡', '케', '캬', '켸', '扣', '케', '쿄', '켸', '庫', '콰', '쾌', '쾨', '쿄', '庫', '쿼', '퀘', '퀴', '큐', '克', '킈', '奇'],
+      t:    ['塔', '테', '탸', '톄', '托', '테', '툐', '톄', '土', '톼', '퇘', '퇴', '툐', '吐', '퉈', '퉤', '튀', '튜', '特', '틔', '踢'],
+      p:    ['帕', '페', '퍄', '폐', '波', '페', '표', '폐', '普', '퐈', '퐤', '푀', '표', '普', '풔', '풰', '퓌', '퓨', '普', '픠', '皮'],
+      h:    ['哈', '黑', '햐', '혜', '厚', '黑', '효', '혜', '呼', '花', '홰', '회', '효', '呼', '훠', '훼', '휘', '휴', '赫', '희', '希']
+    };
+
+    // 韻尾鼻音補強 (ㄴ/ㅁ/ㅇ)
+    const FINAL_ZH_SUFFIX = {
+      4: '恩', 5: '恩', 6: '恩',    // ㄴ
+      10: '姆', 16: '姆',           // ㅁ
+      21: '昂'                      // ㅇ
+    };
+
+    function convertHangulToRomajiAndHomophone(text) {
+      if (!text || !text.trim()) return { romaji: '', homophone: '' };
+      const romajiParts = [];
+      const homoParts = [];
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const code = ch.charCodeAt(0);
+
+        // 完整韓文音節區塊 (가 ~ 힣)
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          const offset = code - 0xAC00;
+          const initialIdx = Math.floor(offset / 588);
+          const medialIdx = Math.floor((offset % 588) / 28);
+          const finalIdx = offset % 28;
+
+          const rom = HANGUL_INITIALS_ROM[initialIdx] + HANGUL_MEDIALS_ROM[medialIdx] + HANGUL_FINALS_ROM[finalIdx];
+          romajiParts.push(rom);
+
+          if (COMMON_SYLLABLE_ZH[ch]) {
+            homoParts.push(COMMON_SYLLABLE_ZH[ch]);
+          } else {
+            const initKey = INITIAL_ZH_GROUP[initialIdx];
+            let baseZh = SYLLABLE_MATRIX[initKey]?.[medialIdx] || '';
+            // 若對應表仍為韓文音節則退回純母音諧音
+            if (!baseZh || (baseZh.charCodeAt(0) >= 0xAC00 && baseZh.charCodeAt(0) <= 0xD7A3)) {
+              baseZh = SYLLABLE_MATRIX.zero[medialIdx] || '';
+            }
+            const tail = FINAL_ZH_SUFFIX[finalIdx] || '';
+            homoParts.push(baseZh + tail);
+          }
+        } else if (ch === ' ') {
+          romajiParts.push(' ');
+          homoParts.push(' ');
+        } else {
+          romajiParts.push(ch);
+          homoParts.push(ch);
+        }
+      }
+
+      // 整理連字號與多餘空白
+      const romaji = romajiParts
+        .join('-')
+        .replace(/-\s+-/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const homophone = homoParts
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      return { romaji, homophone };
+    }
+
+    // 攤平 40 音為線性陣列
+    const ALL_40_ITEMS = [];
+    Object.keys(KOREAN_40_DATA).forEach((catKey) => {
+      KOREAN_40_DATA[catKey].items.forEach((item) => {
+        ALL_40_ITEMS.push({
           ...item,
           categoryKey: catKey,
-          categoryLabel: KOREAN_DATA[catKey].label,
-          globalIndex: ALL_ITEMS.length
+          categoryLabel: KOREAN_40_DATA[catKey].shortLabel,
+          globalIndex: ALL_40_ITEMS.length
         });
       });
     });
 
     /**
      * =========================================================================
-     * 2. 應用程式狀態管理
+     * 3. 應用程式狀態管理 (含自訂字庫與自訂諧音覆寫)
      * =========================================================================
      */
-    const STORAGE_KEY = 'korean40_mastered_v1';
+    const STORAGE_KEY_40 = 'korean40_mastered_v1';
+    const STORAGE_KEY_TRAVEL = 'korean_travel_mastered_v1';
+    const STORAGE_KEY_CUSTOM_WORDS = 'korean_custom_words_v1';
+    const STORAGE_KEY_HOMOPHONE_OVERRIDES = 'korean_homophone_overrides_v1';
 
     const state = {
-      activeTab: 'basicVowels',
-      currentIndex: 0,           // 對應 ALL_ITEMS 的索引
-      speechRate: 1.0,           // 1.0 (正常) 或 0.65 (慢速)
-      masteredSet: new Set(),    // 儲存已熟練的字元 (char)
+      appMode: '40',                // '40' | 'travel'
+      // 40 音狀態
+      active40Tab: 'basicVowels',
+      current40Index: 0,
+      mastered40Set: new Set(),
+      // 旅行與自訂字句狀態
+      activeTravelTab: 'custom',    // 預設可切換 'custom' | 'greetings' | ...
+      currentTravelIndex: 0,
+      travelPracticeMode: 'single', // 'single' (逐字大格) | 'full' (整詞橫排)
+      travelCharIndex: 0,
+      masteredTravelSet: new Set(),
+      customItems: [],              // 使用者新增的自訂字句陣列
+      homophoneOverrides: {},       // { itemId: '使用者修改後的諧音' }
+      // Modal 編輯狀態
+      modalDirection: 'ko2zh',      // 'ko2zh' | 'zh2ko'
+      editingCustomId: null,        // null 代表新增，否則為正在編輯的自訂項目 ID
+      // 語音與防誤觸鎖定
+      speechRate: 0.95,
+      isScreenLocked: false,
       // 畫布狀態
       showTrace: true,
-      gridStyle: 'mi',           // 'mi' | 'cross' | 'none'
+      traceOpacity: 0.18,
+      gridStyle: 'mi',              // 'mi' | 'tian' | 'none'
       brushColor: '#1E293B',
-      brushSize: 12,
+      brushSize: 10,
       isDrawing: false,
-      strokes: [],               // 儲存所有筆畫：[{ color, size, points: [{x, y}] }]
+      strokes: [],
       currentStroke: null,
     };
 
-    // 載入 localStorage 進度
+    // 動態組合所有旅行與自訂詞句清單 (自訂字庫排在最前面)
+    function getAllTravelAndCustomItems() {
+      const list = [];
+      state.customItems.forEach((item) => {
+        const hangulChars = (item.korean.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []);
+        list.push({
+          ...item,
+          isCustom: true,
+          hangulChars,
+          categoryKey: 'custom',
+          categoryLabel: '⭐ 我的自訂字庫',
+          globalIndex: list.length
+        });
+      });
+
+      Object.keys(TRAVEL_DATA).forEach((catKey) => {
+        TRAVEL_DATA[catKey].items.forEach((item) => {
+          const hangulChars = (item.korean.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []);
+          const finalHomophone = state.homophoneOverrides[item.id] ?? item.homophone;
+          list.push({
+            ...item,
+            homophone: finalHomophone,
+            isCustom: false,
+            hangulChars,
+            categoryKey: catKey,
+            categoryLabel: TRAVEL_DATA[catKey].label,
+            globalIndex: list.length
+          });
+        });
+      });
+      return list;
+    }
+
     function loadProgress() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const arr = JSON.parse(saved);
-          if (Array.isArray(arr)) {
-            state.masteredSet = new Set(arr);
-          }
+        const s40 = localStorage.getItem(STORAGE_KEY_40);
+        if (s40) state.mastered40Set = new Set(JSON.parse(s40));
+
+        const sTravel = localStorage.getItem(STORAGE_KEY_TRAVEL);
+        if (sTravel) state.masteredTravelSet = new Set(JSON.parse(sTravel));
+
+        const sCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_WORDS);
+        if (sCustom) {
+          const parsed = JSON.parse(sCustom);
+          if (Array.isArray(parsed)) state.customItems = parsed;
         }
+
+        const sOverrides = localStorage.getItem(STORAGE_KEY_HOMOPHONE_OVERRIDES);
+        if (sOverrides) {
+          const parsed = JSON.parse(sOverrides);
+          if (parsed && typeof parsed === 'object') state.homophoneOverrides = parsed;
+        }
+
+        // 若尚未建立自訂字句，預設先進入「基本問候」分類；若有自訂字句則進入「我的自訂字庫」
+        state.activeTravelTab = state.customItems.length > 0 ? 'custom' : 'greetings';
       } catch (err) {
         console.warn('無法讀取本地學習進度:', err);
       }
     }
 
-    // 儲存進度至 localStorage
     function saveProgress() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.masteredSet]));
+        localStorage.setItem(STORAGE_KEY_40, JSON.stringify([...state.mastered40Set]));
+        localStorage.setItem(STORAGE_KEY_TRAVEL, JSON.stringify([...state.masteredTravelSet]));
+        localStorage.setItem(STORAGE_KEY_CUSTOM_WORDS, JSON.stringify(state.customItems));
+        localStorage.setItem(STORAGE_KEY_HOMOPHONE_OVERRIDES, JSON.stringify(state.homophoneOverrides));
       } catch (err) {
         console.warn('無法儲存本地學習進度:', err);
       }
@@ -462,33 +990,78 @@
 
     /**
      * =========================================================================
-     * 3. DOM 元素參照
+     * 4. DOM 元素參照
      * =========================================================================
      */
     const els = {
-      tabBtns: document.querySelectorAll('.tab-btn'),
-      categoryDesc: document.getElementById('categoryDesc'),
-      charGrid: document.getElementById('charGrid'),
+      // 頂部進度與主模式切換
+      progressLabel: document.getElementById('progressLabel'),
       progressText: document.getElementById('progressText'),
       progressBar: document.getElementById('progressBar'),
-      // 教學區
+      modeBtn40: document.getElementById('modeBtn40'),
+      modeBtnTravel: document.getElementById('modeBtnTravel'),
+      // 左側清單與自訂工具列
+      customToolbar: document.getElementById('customToolbar'),
+      openAddModalBtn: document.getElementById('openAddModalBtn'),
+      exportCustomBtn: document.getElementById('exportCustomBtn'),
+      importCustomBtn: document.getElementById('importCustomBtn'),
+      importFileInput: document.getElementById('importFileInput'),
+      subTabContainer: document.getElementById('subTabContainer'),
+      categoryDesc: document.getElementById('categoryDesc'),
+      itemListContainer: document.getElementById('itemListContainer'),
+      // 40 音詳情
+      detail40View: document.getElementById('detail40View'),
       displayChar: document.getElementById('displayChar'),
       displayCategoryBadge: document.getElementById('displayCategoryBadge'),
       displayStrokes: document.getElementById('displayStrokes'),
-      displayRomaji: document.getElementById('displayRomaji'),
       displayMasteredBadge: document.getElementById('displayMasteredBadge'),
+      displayRomaji: document.getElementById('displayRomaji'),
       displayZhHint: document.getElementById('displayZhHint'),
       displayStrokeOrder: document.getElementById('displayStrokeOrder'),
       displayExampleWord: document.getElementById('displayExampleWord'),
       displayExampleRomaji: document.getElementById('displayExampleRomaji'),
       displayExampleMeaning: document.getElementById('displayExampleMeaning'),
-      speakBtn: document.getElementById('speakBtn'),
+      speak40Btn: document.getElementById('speak40Btn'),
       speakExampleBtn: document.getElementById('speakExampleBtn'),
-      speedNormal: document.getElementById('speedNormal'),
-      speedSlow: document.getElementById('speedSlow'),
+      // 旅行與自訂詳情
+      detailTravelView: document.getElementById('detailTravelView'),
+      travelCategoryBadge: document.getElementById('travelCategoryBadge'),
+      travelMasteredBadge: document.getElementById('travelMasteredBadge'),
+      customItemActions: document.getElementById('customItemActions'),
+      editCustomItemBtn: document.getElementById('editCustomItemBtn'),
+      deleteCustomItemBtn: document.getElementById('deleteCustomItemBtn'),
+      travelKorean: document.getElementById('travelKorean'),
+      travelMeaning: document.getElementById('travelMeaning'),
+      homophoneDisplayRow: document.getElementById('homophoneDisplayRow'),
+      travelHomophone: document.getElementById('travelHomophone'),
+      quickEditHomophoneBtn: document.getElementById('quickEditHomophoneBtn'),
+      homophoneInlineEditRow: document.getElementById('homophoneInlineEditRow'),
+      inlineHomophoneInput: document.getElementById('inlineHomophoneInput'),
+      saveInlineHomophoneBtn: document.getElementById('saveInlineHomophoneBtn'),
+      cancelInlineHomophoneBtn: document.getElementById('cancelInlineHomophoneBtn'),
+      travelRomaji: document.getElementById('travelRomaji'),
+      speakTravelFullBtn: document.getElementById('speakTravelFullBtn'),
+      viewSingleBtn: document.getElementById('viewSingleBtn'),
+      viewFullBtn: document.getElementById('viewFullBtn'),
+      travelCharPickerWrap: document.getElementById('travelCharPickerWrap'),
+      travelCharBlocks: document.getElementById('travelCharBlocks'),
+      speakSingleCharBtn: document.getElementById('speakSingleCharBtn'),
+      travelCharNav: document.getElementById('travelCharNav'),
+      prevCharBtn: document.getElementById('prevCharBtn'),
+      nextCharBtn: document.getElementById('nextCharBtn'),
+      charStepIndicator: document.getElementById('charStepIndicator'),
+      // 語速按鈕
+      speedBtns: document.querySelectorAll('.speed-btn'),
       // 畫布與工具列
+      canvasWrapper: document.getElementById('canvasWrapper'),
       canvas: document.getElementById('writingCanvas'),
+      lockScreenBtn: document.getElementById('lockScreenBtn'),
+      lockIcon: document.getElementById('lockIcon'),
+      lockText: document.getElementById('lockText'),
+      floatingUnlockBtn: document.getElementById('floatingUnlockBtn'),
       toggleTrace: document.getElementById('toggleTrace'),
+      traceOpacity: document.getElementById('traceOpacity'),
+      traceOpacityVal: document.getElementById('traceOpacityVal'),
       gridStyleSelect: document.getElementById('gridStyleSelect'),
       colorBtns: document.querySelectorAll('.color-btn'),
       brushSize: document.getElementById('brushSize'),
@@ -496,39 +1069,67 @@
       undoBtn: document.getElementById('undoBtn'),
       clearBtn: document.getElementById('clearBtn'),
       // 底部導覽
-      prevBtn: document.getElementById('prevBtn'),
-      nextBtn: document.getElementById('nextBtn'),
+      prevItemBtn: document.getElementById('prevItemBtn'),
+      nextItemBtn: document.getElementById('nextItemBtn'),
       masterBtn: document.getElementById('masterBtn'),
       toastContainer: document.getElementById('toastContainer'),
+      // 新增/編輯自訂字句 Modal
+      customWordModal: document.getElementById('customWordModal'),
+      modalTitle: document.getElementById('modalTitle'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      directionTabs: document.getElementById('directionTabs'),
+      dirKoToZhBtn: document.getElementById('dirKoToZhBtn'),
+      dirZhToKoBtn: document.getElementById('dirZhToKoBtn'),
+      koInputSection: document.getElementById('koInputSection'),
+      modalKoreanInput: document.getElementById('modalKoreanInput'),
+      previewModalKoBtn: document.getElementById('previewModalKoBtn'),
+      aiKoToZhBtn: document.getElementById('aiKoToZhBtn'),
+      zhInputSection: document.getElementById('zhInputSection'),
+      modalZhSourceInput: document.getElementById('modalZhSourceInput'),
+      aiZhToKoBtn: document.getElementById('aiZhToKoBtn'),
+      aiLoadingBanner: document.getElementById('aiLoadingBanner'),
+      aiLoadingText: document.getElementById('aiLoadingText'),
+      modalKoreanResultWrap: document.getElementById('modalKoreanResultWrap'),
+      modalKoreanResultInput: document.getElementById('modalKoreanResultInput'),
+      previewModalKoResultBtn: document.getElementById('previewModalKoResultBtn'),
+      modalMeaningInput: document.getElementById('modalMeaningInput'),
+      modalHomophoneInput: document.getElementById('modalHomophoneInput'),
+      regenAutoHomophoneBtn: document.getElementById('regenAutoHomophoneBtn'),
+      modalRomajiInput: document.getElementById('modalRomajiInput'),
+      saveCustomWordBtn: document.getElementById('saveCustomWordBtn'),
+      // 確認刪除 Modal
+      confirmModal: document.getElementById('confirmModal'),
+      confirmMessage: document.getElementById('confirmMessage'),
+      confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+      confirmOkBtn: document.getElementById('confirmOkBtn'),
     };
 
     const ctx = els.canvas.getContext('2d');
 
     /**
      * =========================================================================
-     * 4. 輕量提示訊息 (Toast)
+     * 5. 輕量提示 (Toast)、語音朗讀與 Gemini AI 雙向翻譯
      * =========================================================================
      */
     let toastTimer = null;
     function showToast(message) {
       els.toastContainer.innerHTML = '';
       const div = document.createElement('div');
-      div.className = 'toast-enter bg-ink/90 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm';
+      div.className = 'toast-enter bg-ink/90 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm whitespace-nowrap';
       div.textContent = message;
       els.toastContainer.appendChild(div);
-
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         els.toastContainer.innerHTML = '';
-      }, 2400);
+      }, 2500);
     }
 
-    /**
-     * =========================================================================
-     * 5. 語音朗讀功能 (Web Speech API - ko-KR)
-     * =========================================================================
-     */
     function speakKorean(text) {
+      if (!text || !text.trim()) {
+        showToast('請先輸入韓文內容');
+        return;
+      }
       try {
         if (!('speechSynthesis' in window)) {
           showToast('您的瀏覽器不支援語音朗讀功能');
@@ -540,17 +1141,13 @@
         utterance.rate = state.speechRate;
         utterance.pitch = 1.0;
 
-        // 嘗試優先選取韓語語音包
         const voices = window.speechSynthesis.getVoices();
         const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
-        if (koVoice) {
-          utterance.voice = koVoice;
-        }
+        if (koVoice) utterance.voice = koVoice;
 
         utterance.onerror = () => {
-          showToast('語音播放發生錯誤，請確認裝置音量或瀏覽器語音設定');
+          showToast('語音播放失敗，請確認裝置音量或韓語語音包設定');
         };
-
         window.speechSynthesis.speak(utterance);
       } catch (err) {
         console.error('語音播放錯誤:', err);
@@ -558,79 +1155,354 @@
       }
     }
 
+    // 指數退避呼叫 Gemini API 進行結構化翻譯與台灣中文諧音生成
+    async function callGeminiTranslation(direction, sourceText) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemInstruction = direction === 'ko2zh'
+        ? "你是一位精通韓語與台灣繁體中文的韓語教學專家。請將使用者提供的韓文單字或句子，翻譯成自然道地的台灣繁體中文意思，並提供貼近台灣國語發音習慣的中文諧音標註（例如：안녕하세요 -> 安妞哈塞優）以及標準韓文羅馬拼音。"
+        : "你是一位精通韓語與台灣繁體中文的韓語教學專家。請將使用者提供的繁體中文單字或句子，翻譯成韓國旅遊或日常最自然道地的韓文（優先使用禮貌敬語 해요체），同時提供對應的繁體中文意思、貼近台灣國語發音習慣的中文諧音標註，以及標準韓文羅馬拼音。";
+
+      const userPrompt = direction === 'ko2zh'
+        ? `請翻譯並標註以下韓文：${sourceText}`
+        : `請將以下繁體中文翻譯成道地韓文並標註諧音：${sourceText}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              korean: { type: "STRING", description: "韓文原文或翻譯後的道地韓文" },
+              meaning: { type: "STRING", description: "台灣繁體中文意思" },
+              homophone: { type: "STRING", description: "台灣國語習慣的中文諧音標註" },
+              romaji: { type: "STRING", description: "韓文羅馬拼音（音節間可用連字號分隔）" }
+            },
+            required: ["korean", "meaning", "homophone", "romaji"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Empty AI response');
+          return JSON.parse(rawText);
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
     /**
      * =========================================================================
-     * 6. 介面渲染函式
+     * 6. 鎖定畫面防捲動開關
+     * =========================================================================
+     */
+    function setScreenLock(locked) {
+      state.isScreenLocked = locked;
+      if (locked) {
+        document.body.classList.add('screen-locked');
+        document.documentElement.style.overflow = 'hidden';
+        els.lockScreenBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all active:scale-95 shadow-sm bg-coralHan text-white border-coralHan';
+        els.lockIcon.textContent = '🔒';
+        els.lockText.textContent = '畫面已鎖定（點此解鎖）';
+        els.floatingUnlockBtn.classList.remove('hidden');
+        showToast('已鎖定頁面捲動，安心練字吧！');
+      } else {
+        document.body.classList.remove('screen-locked');
+        document.documentElement.style.overflow = '';
+        els.lockScreenBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all active:scale-95 shadow-sm bg-paper text-ink border-stone-300 hover:border-indigoHan';
+        els.lockIcon.textContent = '🔓';
+        els.lockText.textContent = '鎖定畫面防捲動';
+        els.floatingUnlockBtn.classList.add('hidden');
+        showToast('已解鎖頁面捲動');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. 介面渲染邏輯
      * =========================================================================
      */
     function updateProgressUI() {
-      const count = state.masteredSet.size;
-      const total = ALL_ITEMS.length;
-      const pct = Math.round((count / total) * 100);
-      els.progressText.textContent = `${count} / ${total} (${pct}%)`;
-      els.progressBar.style.width = `${pct}%`;
+      if (state.appMode === '40') {
+        const count = state.mastered40Set.size;
+        const total = ALL_40_ITEMS.length;
+        const pct = Math.round((count / total) * 100);
+        els.progressLabel.textContent = '40音熟練度';
+        els.progressText.textContent = `${count} / ${total} (${pct}%)`;
+        els.progressBar.style.width = `${pct}%`;
+      } else {
+        const allItems = getAllTravelAndCustomItems();
+        const validIds = new Set(allItems.map((it) => it.id));
+        const count = [...state.masteredTravelSet].filter((id) => validIds.has(id)).length;
+        const total = allItems.length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        els.progressLabel.textContent = '字句熟練度';
+        els.progressText.textContent = `${count} / ${total} (${pct}%)`;
+        els.progressBar.style.width = `${pct}%`;
+      }
     }
 
-    function renderTabs() {
-      els.tabBtns.forEach((btn) => {
-        const isActive = btn.dataset.tab === state.activeTab;
-        if (isActive) {
-          btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all border bg-indigoHan text-white border-indigoHan shadow-sm';
-        } else {
-          btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border bg-paper text-stone-600 border-stone-200 hover:border-indigoHan/40 hover:text-indigoHan';
-        }
-      });
-      els.categoryDesc.textContent = KOREAN_DATA[state.activeTab].desc;
+    function renderMainModeTabs() {
+      if (state.appMode === '40') {
+        els.modeBtn40.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-indigoHan shadow-sm';
+        els.modeBtnTravel.className = 'py-2 px-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 text-stone-600 hover:text-indigoHan';
+        els.detail40View.classList.remove('hidden');
+        els.detailTravelView.classList.add('hidden');
+        els.customToolbar.classList.add('hidden');
+      } else {
+        els.modeBtnTravel.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-coralHan shadow-sm';
+        els.modeBtn40.className = 'py-2 px-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 text-stone-600 hover:text-indigoHan';
+        els.detail40View.classList.add('hidden');
+        els.detailTravelView.classList.remove('hidden');
+        els.customToolbar.classList.remove('hidden');
+      }
     }
 
-    function renderCharGrid() {
-      els.charGrid.innerHTML = '';
-      const currentItem = ALL_ITEMS[state.currentIndex];
-      const items = ALL_ITEMS.filter((it) => it.categoryKey === state.activeTab);
+    function renderSubTabs() {
+      els.subTabContainer.innerHTML = '';
 
-      items.forEach((item) => {
-        const isSelected = item.globalIndex === currentItem.globalIndex;
-        const isMastered = state.masteredSet.has(item.char);
-
-        const btn = document.createElement('button');
-        btn.className = [
-          'relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all active:scale-95',
-          isSelected
-            ? 'bg-indigoHan/10 border-indigoHan ring-2 ring-indigoHan/30 shadow-sm'
-            : 'bg-paper/60 border-stone-200 hover:bg-white hover:border-indigoHan/40'
-        ].join(' ');
-
-        btn.innerHTML = `
-          ${isMastered ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" title="已熟練"></span>' : ''}
-          <span class="font-hangul text-2xl sm:text-3xl font-bold ${isSelected ? 'text-indigoHan' : 'text-ink'}">${item.char}</span>
-          <span class="text-[11px] font-medium mt-0.5 ${isSelected ? 'text-indigoHan' : 'text-stone-500'}">${item.romaji}</span>
+      if (state.appMode === '40') {
+        Object.keys(KOREAN_40_DATA).forEach((key) => {
+          const btn = document.createElement('button');
+          const isActive = key === state.active40Tab;
+          btn.className = isActive
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all border bg-indigoHan text-white border-indigoHan shadow-sm'
+            : 'px-3 py-1.5 rounded-xl text-xs font-medium transition-all border bg-paper text-stone-600 border-stone-200 hover:border-indigoHan/40 hover:text-indigoHan';
+          btn.textContent = KOREAN_40_DATA[key].label;
+          btn.addEventListener('click', () => {
+            state.active40Tab = key;
+            renderSubTabs();
+            renderItemList();
+          });
+          els.subTabContainer.appendChild(btn);
+        });
+        els.categoryDesc.textContent = KOREAN_40_DATA[state.active40Tab].desc;
+      } else {
+        // 1. 最前面加入「⭐ 我的自訂字庫」頁籤（附字數徽章）
+        const customBtn = document.createElement('button');
+        const isCustomActive = state.activeTravelTab === 'custom';
+        customBtn.className = isCustomActive
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all border bg-coralHan text-white border-coralHan shadow-sm inline-flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all border bg-coralHan/5 text-coralHan border-coralHan/30 hover:bg-coralHan/15 inline-flex items-center gap-1.5';
+        customBtn.innerHTML = `
+          <span>⭐ 我的自訂字庫</span>
+          <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isCustomActive ? 'bg-white text-coralHan' : 'bg-coralHan text-white'}">${state.customItems.length}</span>
         `;
+        customBtn.addEventListener('click', () => {
+          state.activeTravelTab = 'custom';
+          renderSubTabs();
+          renderItemList();
+        });
+        els.subTabContainer.appendChild(customBtn);
 
-        btn.addEventListener('click', () => {
-          selectCharacter(item.globalIndex);
+        // 2. 五大旅行情境分類頁籤
+        Object.keys(TRAVEL_DATA).forEach((key) => {
+          const btn = document.createElement('button');
+          const isActive = key === state.activeTravelTab;
+          btn.className = isActive
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all border bg-indigoHan text-white border-indigoHan shadow-sm'
+            : 'px-3 py-1.5 rounded-xl text-xs font-medium transition-all border bg-paper text-stone-600 border-stone-200 hover:border-indigoHan/40 hover:text-indigoHan';
+          btn.textContent = TRAVEL_DATA[key].label;
+          btn.addEventListener('click', () => {
+            state.activeTravelTab = key;
+            renderSubTabs();
+            renderItemList();
+          });
+          els.subTabContainer.appendChild(btn);
         });
 
-        els.charGrid.appendChild(btn);
-      });
+        els.categoryDesc.textContent = state.activeTravelTab === 'custom'
+          ? '您自訂新增的韓文或中文單字句子，可隨時編輯或手寫練習。'
+          : TRAVEL_DATA[state.activeTravelTab].desc;
+      }
+    }
+
+    function renderItemList() {
+      els.itemListContainer.innerHTML = '';
+
+      if (state.appMode === '40') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-2';
+        const currentItem = ALL_40_ITEMS[state.current40Index];
+        const items = ALL_40_ITEMS.filter((it) => it.categoryKey === state.active40Tab);
+
+        items.forEach((item) => {
+          const isSelected = item.globalIndex === currentItem.globalIndex;
+          const isMastered = state.mastered40Set.has(item.char);
+          const btn = document.createElement('button');
+          btn.className = [
+            'relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all active:scale-95',
+            isSelected
+              ? 'bg-indigoHan/10 border-indigoHan ring-2 ring-indigoHan/30 shadow-sm'
+              : 'bg-paper/60 border-stone-200 hover:bg-white hover:border-indigoHan/40'
+          ].join(' ');
+          btn.innerHTML = `
+            ${isMastered ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500" title="已熟練"></span>' : ''}
+            <span class="font-hangul text-2xl sm:text-3xl font-bold ${isSelected ? 'text-indigoHan' : 'text-ink'}">${item.char}</span>
+            <span class="text-[11px] font-medium mt-0.5 ${isSelected ? 'text-indigoHan' : 'text-stone-500'}">${item.romaji}</span>
+          `;
+          btn.addEventListener('click', () => select40Item(item.globalIndex));
+          grid.appendChild(btn);
+        });
+        els.itemListContainer.appendChild(grid);
+      } else {
+        const allItems = getAllTravelAndCustomItems();
+        if (state.currentTravelIndex >= allItems.length) state.currentTravelIndex = 0;
+        const currentItem = allItems[state.currentTravelIndex];
+        const items = allItems.filter((it) => it.categoryKey === state.activeTravelTab);
+
+        if (state.activeTravelTab === 'custom' && items.length === 0) {
+          const emptyBox = document.createElement('div');
+          emptyBox.className = 'py-8 px-4 text-center rounded-2xl border-2 border-dashed border-stone-200 bg-paper/50 flex flex-col items-center gap-2.5';
+          emptyBox.innerHTML = `
+            <div class="text-2xl">📝</div>
+            <div class="text-sm font-bold text-stone-700">尚未建立自訂字句</div>
+            <p class="text-xs text-stone-500 leading-relaxed max-w-xs">點擊上方「＋ 新增自訂韓文／中文單字句子」，即可輸入想練習的咖啡點餐、追星或旅遊用語！</p>
+            <button type="button" class="mt-1 px-4 py-2 rounded-xl bg-coralHan text-white text-xs font-bold shadow-sm hover:bg-coralHanLight transition-all">
+              ＋ 立即新增第一筆字句
+            </button>
+          `;
+          emptyBox.querySelector('button').addEventListener('click', () => openCustomModal('ko2zh', null));
+          els.itemListContainer.appendChild(emptyBox);
+          return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'flex flex-col gap-2';
+
+        items.forEach((item) => {
+          const isSelected = currentItem && item.id === currentItem.id;
+          const isMastered = state.masteredTravelSet.has(item.id);
+          const card = document.createElement('div');
+          card.className = [
+            'w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2',
+            isSelected
+              ? 'bg-indigoHan/10 border-indigoHan ring-1 ring-indigoHan/30 shadow-sm'
+              : 'bg-paper/60 border-stone-200 hover:bg-white hover:border-indigoHan/40'
+          ].join(' ');
+
+          card.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="font-hangul text-base sm:text-lg font-bold ${isSelected ? 'text-indigoHan' : 'text-ink'} truncate">${escapeHtml(item.korean)}</div>
+              <div class="text-xs text-stone-600 mt-0.5 flex items-center gap-2 flex-wrap">
+                <span class="font-medium">${escapeHtml(item.meaning)}</span>
+                ${item.homophone ? `<span class="text-coralHan/90">(${escapeHtml(item.homophone)})</span>` : ''}
+              </div>
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${item.isCustom ? `
+                <button type="button" data-action="edit" title="編輯此自訂字句" class="p-1.5 rounded-lg text-stone-400 hover:text-indigoHan hover:bg-white transition-all text-xs">✏️</button>
+                <button type="button" data-action="delete" title="刪除此自訂字句" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-white transition-all text-xs">🗑️</button>
+              ` : ''}
+              ${isMastered ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ml-1" title="已熟練"></span>' : ''}
+            </div>
+          `;
+
+          card.addEventListener('click', (e) => {
+            const actionBtn = e.target.closest('button[data-action]');
+            if (actionBtn) {
+              e.stopPropagation();
+              if (actionBtn.dataset.action === 'edit') {
+                openCustomModal('ko2zh', item);
+              } else if (actionBtn.dataset.action === 'delete') {
+                requestDeleteCustomItem(item);
+              }
+              return;
+            }
+            selectTravelItem(item.globalIndex);
+          });
+
+          list.appendChild(card);
+        });
+        els.itemListContainer.appendChild(list);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function renderDetailCard() {
-      const item = ALL_ITEMS[state.currentIndex];
-      const isMastered = state.masteredSet.has(item.char);
+      let isMastered = false;
 
-      els.displayChar.textContent = item.char;
-      els.displayCategoryBadge.textContent = item.categoryLabel;
-      els.displayStrokes.textContent = `${item.strokes} 畫`;
-      els.displayRomaji.textContent = item.romaji;
-      els.displayZhHint.textContent = item.zhHint;
-      els.displayStrokeOrder.textContent = item.strokeOrder;
-      els.displayExampleWord.textContent = item.example.word;
-      els.displayExampleRomaji.textContent = `(${item.example.romaji})`;
-      els.displayExampleMeaning.textContent = item.example.meaning;
+      if (state.appMode === '40') {
+        const item = ALL_40_ITEMS[state.current40Index];
+        isMastered = state.mastered40Set.has(item.char);
 
+        els.displayChar.textContent = item.char;
+        els.displayCategoryBadge.textContent = item.categoryLabel;
+        els.displayStrokes.textContent = `${item.strokes} 畫`;
+        els.displayRomaji.textContent = item.romaji;
+        els.displayZhHint.textContent = item.zhHint;
+        els.displayStrokeOrder.textContent = item.strokeOrder;
+        els.displayExampleWord.textContent = item.example.word;
+        els.displayExampleRomaji.textContent = `(${item.example.romaji})`;
+        els.displayExampleMeaning.textContent = item.example.meaning;
+
+        els.displayMasteredBadge.classList.toggle('hidden', !isMastered);
+        els.travelCharNav.classList.add('hidden');
+      } else {
+        const allItems = getAllTravelAndCustomItems();
+        if (state.currentTravelIndex >= allItems.length) state.currentTravelIndex = 0;
+        const item = allItems[state.currentTravelIndex];
+        isMastered = state.masteredTravelSet.has(item.id);
+
+        els.travelCategoryBadge.textContent = item.categoryLabel;
+        els.travelCategoryBadge.className = item.isCustom
+          ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200'
+          : 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-coralHan/10 text-coralHan';
+
+        els.customItemActions.classList.toggle('hidden', !item.isCustom);
+        els.travelKorean.textContent = item.korean;
+        els.travelMeaning.textContent = item.meaning;
+        els.travelHomophone.textContent = item.homophone || '（尚未設定諧音）';
+        els.travelRomaji.textContent = item.romaji || '';
+        els.travelMasteredBadge.classList.toggle('hidden', !isMastered);
+
+        // 重置行內諧音編輯狀態
+        els.homophoneDisplayRow.classList.remove('hidden');
+        els.homophoneInlineEditRow.classList.add('hidden');
+
+        // 更新「逐字大格 / 整詞橫排」按鈕樣式
+        if (state.travelPracticeMode === 'single') {
+          els.viewSingleBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-indigoHan font-bold shadow-sm transition-all';
+          els.viewFullBtn.className = 'px-3 py-1.5 rounded-lg text-stone-600 hover:text-indigoHan transition-all';
+          els.travelCharPickerWrap.classList.remove('hidden');
+          els.travelCharNav.classList.remove('hidden');
+          renderTravelCharBlocks(item);
+        } else {
+          els.viewFullBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-indigoHan font-bold shadow-sm transition-all';
+          els.viewSingleBtn.className = 'px-3 py-1.5 rounded-lg text-stone-600 hover:text-indigoHan transition-all';
+          els.travelCharPickerWrap.classList.add('hidden');
+          els.travelCharNav.classList.add('hidden');
+        }
+      }
+
+      // 更新「標記已熟練」按鈕
       if (isMastered) {
-        els.displayMasteredBadge.classList.remove('hidden');
-        els.masterBtn.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100';
+        els.masterBtn.className = 'inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100';
         els.masterBtn.innerHTML = `
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
@@ -638,8 +1510,7 @@
           <span>已熟練</span>
         `;
       } else {
-        els.displayMasteredBadge.classList.add('hidden');
-        els.masterBtn.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-coralHan text-white border-coralHan hover:bg-coralHanLight';
+        els.masterBtn.className = 'inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-95 shadow-sm border bg-coralHan text-white border-coralHan hover:bg-coralHanLight';
         els.masterBtn.innerHTML = `
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -649,33 +1520,115 @@
       }
     }
 
-    function selectCharacter(index) {
-      if (index < 0) index = ALL_ITEMS.length - 1;
-      if (index >= ALL_ITEMS.length) index = 0;
-
-      state.currentIndex = index;
-      const item = ALL_ITEMS[state.currentIndex];
-
-      // 若切換到不同分類，自動同步頁籤
-      if (state.activeTab !== item.categoryKey) {
-        state.activeTab = item.categoryKey;
-        renderTabs();
+    function renderTravelCharBlocks(item) {
+      els.travelCharBlocks.innerHTML = '';
+      const chars = item.hangulChars;
+      if (chars.length === 0) {
+        els.charStepIndicator.textContent = '0 / 0';
+        return;
       }
+      if (state.travelCharIndex >= chars.length) state.travelCharIndex = 0;
 
-      // 切換字元時清空畫布筆跡
+      chars.forEach((ch, idx) => {
+        const isSelected = idx === state.travelCharIndex;
+        const btn = document.createElement('button');
+        btn.className = isSelected
+          ? 'w-11 h-11 rounded-xl font-hangul text-xl font-bold bg-indigoHan text-white shadow-sm ring-2 ring-indigoHan/30 transition-all active:scale-95'
+          : 'w-11 h-11 rounded-xl font-hangul text-xl font-bold bg-paper text-ink border border-stone-200 hover:border-indigoHan/50 transition-all active:scale-95';
+        btn.textContent = ch;
+        btn.addEventListener('click', () => {
+          state.travelCharIndex = idx;
+          clearCanvasStrokes();
+          renderTravelCharBlocks(item);
+          redrawCanvas();
+        });
+        els.travelCharBlocks.appendChild(btn);
+      });
+
+      els.charStepIndicator.textContent = `${state.travelCharIndex + 1} / ${chars.length}`;
+    }
+
+    function select40Item(index) {
+      if (index < 0) index = ALL_40_ITEMS.length - 1;
+      if (index >= ALL_40_ITEMS.length) index = 0;
+      state.current40Index = index;
+      const item = ALL_40_ITEMS[index];
+      if (state.active40Tab !== item.categoryKey) {
+        state.active40Tab = item.categoryKey;
+        renderSubTabs();
+      }
+      clearCanvasStrokes();
+      renderItemList();
+      renderDetailCard();
+      updateCanvasLayout();
+    }
+
+    function selectTravelItem(index) {
+      const allItems = getAllTravelAndCustomItems();
+      if (allItems.length === 0) return;
+      if (index < 0) index = allItems.length - 1;
+      if (index >= allItems.length) index = 0;
+      state.currentTravelIndex = index;
+      state.travelCharIndex = 0;
+      const item = allItems[index];
+      if (state.activeTravelTab !== item.categoryKey) {
+        state.activeTravelTab = item.categoryKey;
+        renderSubTabs();
+      }
+      clearCanvasStrokes();
+      renderItemList();
+      renderDetailCard();
+      updateCanvasLayout();
+    }
+
+    function clearCanvasStrokes() {
       state.strokes = [];
       state.currentStroke = null;
-
-      renderCharGrid();
-      renderDetailCard();
-      redrawCanvas();
     }
 
     /**
      * =========================================================================
-     * 7. HTML5 Canvas 手寫字帖引擎 (支援 DPR 高解析度與響應式重繪)
+     * 8. HTML5 Canvas 手寫字帖引擎
      * =========================================================================
      */
+    function getCanvasGridConfig() {
+      if (state.appMode === '40') {
+        return {
+          cols: 1,
+          rows: 1,
+          chars: [ALL_40_ITEMS[state.current40Index].char]
+        };
+      }
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex] || allItems[0];
+      if (!item) return { cols: 1, rows: 1, chars: [''] };
+
+      if (state.travelPracticeMode === 'single') {
+        const ch = item.hangulChars[state.travelCharIndex] || item.hangulChars[0] || '';
+        return { cols: 1, rows: 1, chars: [ch] };
+      }
+      const chars = item.hangulChars;
+      const count = Math.max(1, chars.length);
+      const rows = count > 5 ? 2 : 1;
+      const cols = Math.ceil(count / rows);
+      return { cols, rows, chars };
+    }
+
+    // 依模式動態調整畫布容器比例與解析度
+    function updateCanvasLayout() {
+      const cfg = getCanvasGridConfig();
+      if (cfg.cols === 1 && cfg.rows === 1) {
+        els.canvasWrapper.className = 'w-full max-w-[380px] aspect-square relative rounded-2xl overflow-hidden border-2 border-stone-300 bg-[#FFFEFC] shadow-inner';
+        els.canvasWrapper.style.height = '';
+      } else {
+        els.canvasWrapper.className = 'w-full max-w-[600px] relative rounded-2xl overflow-hidden border-2 border-stone-300 bg-[#FFFEFC] shadow-inner';
+        const wrapperWidth = els.canvasWrapper.getBoundingClientRect().width || 340;
+        const cellSize = wrapperWidth / cfg.cols;
+        els.canvasWrapper.style.height = `${Math.round(cellSize * cfg.rows)}px`;
+      }
+      resizeCanvas();
+    }
+
     function resizeCanvas() {
       const rect = els.canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
@@ -686,56 +1639,60 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
-
       redrawCanvas();
     }
 
-    // 繪製輔助格線 (米字格 / 十字虛線)
-    function drawGuideGrid(w, h) {
-      if (state.gridStyle === 'none') return;
-
+    // 繪製單一格子的輔助線與描紅浮水印
+    function drawCell(x, y, size, char) {
       ctx.save();
-      ctx.strokeStyle = '#E2DDD5';
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([6, 6]);
 
-      // 十字中線
-      ctx.beginPath();
-      ctx.moveTo(w / 2, 0);
-      ctx.lineTo(w / 2, h);
-      ctx.moveTo(0, h / 2);
-      ctx.lineTo(w, h / 2);
-      ctx.stroke();
+      // 1. 多格模式繪製格子外框
+      const cfg = getCanvasGridConfig();
+      if (cfg.cols > 1 || cfg.rows > 1) {
+        ctx.strokeStyle = '#D6D0C4';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, size, size);
+      }
 
-      // 米字對角線
-      if (state.gridStyle === 'mi') {
-        ctx.strokeStyle = '#ECE8E1';
+      // 2. 輔助格線 (米字格 / 田字格)
+      if (state.gridStyle !== 'none') {
+        ctx.strokeStyle = '#E2DDD5';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([5, 5]);
+
+        // 十字中線 (米字格與田字格皆有)
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(w, h);
-        ctx.moveTo(w, 0);
-        ctx.lineTo(0, h);
+        ctx.moveTo(x + size / 2, y);
+        ctx.lineTo(x + size / 2, y + size);
+        ctx.moveTo(x, y + size / 2);
+        ctx.lineTo(x + size, y + size / 2);
         ctx.stroke();
+
+        // 米字格額外對角線
+        if (state.gridStyle === 'mi') {
+          ctx.strokeStyle = '#ECE8E1';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + size, y + size);
+          ctx.moveTo(x + size, y);
+          ctx.lineTo(x, y + size);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      // 3. 描紅字帖浮水印
+      if (state.showTrace && char) {
+        ctx.fillStyle = `rgba(43, 76, 126, ${state.traceOpacity})`;
+        ctx.font = `700 ${Math.round(size * 0.68)}px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(char, x + size / 2, y + size / 2 + size * 0.03);
       }
 
       ctx.restore();
     }
 
-    // 繪製描紅字帖浮水印
-    function drawTraceWatermark(w, h) {
-      if (!state.showTrace) return;
-
-      const char = ALL_ITEMS[state.currentIndex].char;
-      ctx.save();
-      ctx.fillStyle = 'rgba(43, 76, 126, 0.12)';
-      ctx.font = `700 ${Math.round(w * 0.68)}px "Noto Sans KR", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(char, w / 2, h / 2 + w * 0.03);
-      ctx.restore();
-    }
-
-    // 繪製單一筆畫 (使用相對座標 0~1，確保縮放視窗後筆跡位置精準)
     function drawStroke(stroke, w, h) {
       if (!stroke || stroke.points.length === 0) return;
 
@@ -768,7 +1725,6 @@
       ctx.restore();
     }
 
-    // 完整重繪畫布
     function redrawCanvas() {
       const rect = els.canvas.getBoundingClientRect();
       const w = rect.width;
@@ -776,16 +1732,29 @@
       if (w === 0 || h === 0) return;
 
       ctx.clearRect(0, 0, w, h);
-      drawGuideGrid(w, h);
-      drawTraceWatermark(w, h);
 
+      // 繪製所有格子與描紅字
+      const cfg = getCanvasGridConfig();
+      const cellW = w / cfg.cols;
+      const cellH = h / cfg.rows;
+      const cellSize = Math.min(cellW, cellH);
+
+      let charIdx = 0;
+      for (let r = 0; r < cfg.rows; r++) {
+        for (let c = 0; c < cfg.cols; c++) {
+          const ch = cfg.chars[charIdx] || '';
+          drawCell(c * cellW, r * cellH, cellSize, ch);
+          charIdx++;
+        }
+      }
+
+      // 繪製使用者筆跡
       state.strokes.forEach((s) => drawStroke(s, w, h));
       if (state.currentStroke) {
         drawStroke(state.currentStroke, w, h);
       }
     }
 
-    // 取得指標相對於畫布的歸一化座標 (0 ~ 1)
     function getNormalizedPoint(e) {
       const rect = els.canvas.getBoundingClientRect();
       return {
@@ -794,10 +1763,526 @@
       };
     }
 
-    // Pointer Events 處理 (滑鼠、觸控螢幕、Apple Pencil / 觸控筆)
+    /**
+     * =========================================================================
+     * 10. 自訂字庫 Modal、雙向 AI 翻譯、諧音快捷修改與 JSON 匯出/匯入
+     * =========================================================================
+     */
+    function setModalDirection(dir) {
+      state.modalDirection = dir;
+      if (dir === 'ko2zh') {
+        els.dirKoToZhBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigoHan shadow-sm';
+        els.dirZhToKoBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-indigoHan';
+        els.koInputSection.classList.remove('hidden');
+        els.zhInputSection.classList.add('hidden');
+        els.modalKoreanResultWrap.classList.add('hidden');
+      } else {
+        els.dirZhToKoBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigoHan shadow-sm';
+        els.dirKoToZhBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-indigoHan';
+        els.koInputSection.classList.add('hidden');
+        els.zhInputSection.classList.remove('hidden');
+        els.modalKoreanResultWrap.classList.remove('hidden');
+      }
+    }
+
+    function openCustomModal(defaultDir = 'ko2zh', editItem = null) {
+      state.editingCustomId = editItem ? editItem.id : null;
+      els.aiLoadingBanner.classList.add('hidden');
+
+      if (editItem) {
+        els.modalTitle.textContent = '編輯自訂韓文／中文單字句子';
+        els.directionTabs.classList.add('hidden');
+        setModalDirection('ko2zh');
+        els.modalKoreanInput.value = editItem.korean || '';
+        els.modalMeaningInput.value = editItem.meaning || '';
+        els.modalHomophoneInput.value = editItem.homophone || '';
+        els.modalRomajiInput.value = editItem.romaji || '';
+      } else {
+        els.modalTitle.textContent = '新增自訂韓文／中文單字句子';
+        els.directionTabs.classList.remove('hidden');
+        setModalDirection(defaultDir);
+        els.modalKoreanInput.value = '';
+        els.modalZhSourceInput.value = '';
+        els.modalKoreanResultInput.value = '';
+        els.modalMeaningInput.value = '';
+        els.modalHomophoneInput.value = '';
+        els.modalRomajiInput.value = '';
+      }
+
+      els.customWordModal.classList.remove('hidden');
+      setTimeout(() => {
+        if (state.modalDirection === 'ko2zh') els.modalKoreanInput.focus();
+        else els.modalZhSourceInput.focus();
+      }, 60);
+    }
+
+    function closeCustomModal() {
+      els.customWordModal.classList.add('hidden');
+      state.editingCustomId = null;
+    }
+
+    // 即時輸入韓文時自動產生台灣中文諧音與羅馬拼音
+    els.modalKoreanInput.addEventListener('input', (e) => {
+      const koText = e.target.value;
+      const auto = convertHangulToRomajiAndHomophone(koText);
+      els.modalHomophoneInput.value = auto.homophone;
+      els.modalRomajiInput.value = auto.romaji;
+    });
+
+    // 在「中文翻韓文」模式下手動修改結果韓文時，也同步即時更新諧音與拼音
+    els.modalKoreanResultInput.addEventListener('input', (e) => {
+      const koText = e.target.value;
+      const auto = convertHangulToRomajiAndHomophone(koText);
+      els.modalHomophoneInput.value = auto.homophone;
+      els.modalRomajiInput.value = auto.romaji;
+    });
+
+    // 重新依目前韓文自動產生諧音
+    els.regenAutoHomophoneBtn.addEventListener('click', () => {
+      const koText = state.modalDirection === 'ko2zh'
+        ? els.modalKoreanInput.value.trim()
+        : els.modalKoreanResultInput.value.trim();
+      if (!koText) {
+        showToast('請先輸入韓文內容');
+        return;
+      }
+      const auto = convertHangulToRomajiAndHomophone(koText);
+      els.modalHomophoneInput.value = auto.homophone;
+      els.modalRomajiInput.value = auto.romaji;
+      showToast('已重新依韓文產生諧音，您可繼續微調');
+    });
+
+    // AI 韓文 ➔ 翻中文並優化諧音
+    els.aiKoToZhBtn.addEventListener('click', async () => {
+      const koText = els.modalKoreanInput.value.trim();
+      if (!koText) {
+        showToast('請先輸入韓文單字或句子');
+        els.modalKoreanInput.focus();
+        return;
+      }
+      els.aiLoadingText.textContent = '正在透過 AI 翻譯繁體中文並優化台灣諧音...';
+      els.aiLoadingBanner.classList.remove('hidden');
+      els.aiKoToZhBtn.disabled = true;
+
+      try {
+        const res = await callGeminiTranslation('ko2zh', koText);
+        if (res.meaning) els.modalMeaningInput.value = res.meaning;
+        if (res.homophone) els.modalHomophoneInput.value = res.homophone;
+        if (res.romaji) els.modalRomajiInput.value = res.romaji;
+        showToast('AI 翻譯完成！您可自由微調諧音欄位');
+      } catch (err) {
+        console.warn('AI 翻譯失敗，保留離線諧音結果:', err);
+        showToast('目前無法連線 AI，已保留系統自動產生的諧音與拼音');
+      } finally {
+        els.aiLoadingBanner.classList.add('hidden');
+        els.aiKoToZhBtn.disabled = false;
+      }
+    });
+
+    // AI 中文 ➔ 翻韓文並生成諧音
+    els.aiZhToKoBtn.addEventListener('click', async () => {
+      const zhText = els.modalZhSourceInput.value.trim();
+      if (!zhText) {
+        showToast('請先輸入繁體中文單字或句子');
+        els.modalZhSourceInput.focus();
+        return;
+      }
+      els.aiLoadingText.textContent = '正在透過 AI 翻譯道地韓文並產生台灣諧音...';
+      els.aiLoadingBanner.classList.remove('hidden');
+      els.aiZhToKoBtn.disabled = true;
+
+      try {
+        const res = await callGeminiTranslation('zh2ko', zhText);
+        if (res.korean) els.modalKoreanResultInput.value = res.korean;
+        els.modalMeaningInput.value = res.meaning || zhText;
+        if (res.homophone) els.modalHomophoneInput.value = res.homophone;
+        if (res.romaji) els.modalRomajiInput.value = res.romaji;
+        showToast('AI 翻譯完成！您可自由修改諧音或韓文');
+      } catch (err) {
+        console.warn('AI 中文翻韓文失敗:', err);
+        showToast('目前無法連線 AI 翻譯，您也可直接在下方手動填入韓文');
+      } finally {
+        els.aiLoadingBanner.classList.add('hidden');
+        els.aiZhToKoBtn.disabled = false;
+      }
+    });
+
+    // 儲存自訂單字或句子
+    els.saveCustomWordBtn.addEventListener('click', () => {
+      const korean = (state.modalDirection === 'ko2zh'
+        ? els.modalKoreanInput.value
+        : els.modalKoreanResultInput.value).trim();
+      const meaning = els.modalMeaningInput.value.trim();
+      let homophone = els.modalHomophoneInput.value.trim();
+      let romaji = els.modalRomajiInput.value.trim();
+
+      if (!korean) {
+        showToast('請輸入韓文單字或句子');
+        return;
+      }
+      if (!meaning) {
+        showToast('請輸入繁體中文意思');
+        return;
+      }
+
+      // 若使用者未填諧音或拼音，自動補上系統離線轉換結果
+      const fallbackAuto = convertHangulToRomajiAndHomophone(korean);
+      if (!homophone) homophone = fallbackAuto.homophone;
+      if (!romaji) romaji = fallbackAuto.romaji;
+
+      if (state.editingCustomId) {
+        const idx = state.customItems.findIndex((it) => it.id === state.editingCustomId);
+        if (idx !== -1) {
+          state.customItems[idx] = {
+            ...state.customItems[idx],
+            korean,
+            meaning,
+            homophone,
+            romaji
+          };
+        }
+        saveProgress();
+        closeCustomModal();
+        renderSubTabs();
+        renderItemList();
+        renderDetailCard();
+        updateCanvasLayout();
+        showToast('已更新自訂字句內容');
+      } else {
+        const newId = 'custom_' + Date.now();
+        state.customItems.unshift({
+          id: newId,
+          korean,
+          meaning,
+          homophone,
+          romaji
+        });
+        saveProgress();
+        closeCustomModal();
+
+        // 自動切換至旅行與自訂字帖模式 -> 我的自訂字庫 -> 選中剛新增的第一筆
+        state.appMode = 'travel';
+        state.activeTravelTab = 'custom';
+        state.currentTravelIndex = 0;
+        state.travelCharIndex = 0;
+
+        renderMainModeTabs();
+        updateProgressUI();
+        renderSubTabs();
+        clearCanvasStrokes();
+        renderItemList();
+        renderDetailCard();
+        updateCanvasLayout();
+        showToast('已加入「⭐ 我的自訂字庫」，開始練字吧！');
+      }
+    });
+
+    // 確認刪除自訂字句 (不使用 window.confirm)
+    let pendingDeleteItem = null;
+    function requestDeleteCustomItem(item) {
+      pendingDeleteItem = item;
+      els.confirmMessage.textContent = `確定要刪除「${item.korean}（${item.meaning}）」嗎？刪除後將無法復原。`;
+      els.confirmModal.classList.remove('hidden');
+    }
+
+    els.confirmCancelBtn.addEventListener('click', () => {
+      pendingDeleteItem = null;
+      els.confirmModal.classList.add('hidden');
+    });
+
+    els.confirmOkBtn.addEventListener('click', () => {
+      if (pendingDeleteItem) {
+        state.customItems = state.customItems.filter((it) => it.id !== pendingDeleteItem.id);
+        state.masteredTravelSet.delete(pendingDeleteItem.id);
+        saveProgress();
+        pendingDeleteItem = null;
+
+        const allItems = getAllTravelAndCustomItems();
+        if (state.currentTravelIndex >= allItems.length) {
+          state.currentTravelIndex = Math.max(0, allItems.length - 1);
+        }
+        updateProgressUI();
+        renderSubTabs();
+        clearCanvasStrokes();
+        renderItemList();
+        renderDetailCard();
+        updateCanvasLayout();
+        showToast('已刪除該筆自訂字句');
+      }
+      els.confirmModal.classList.add('hidden');
+    });
+
+    // 詳情卡片上的快捷「✏️ 修改諧音」功能 (適用於內建旅行句與自訂句)
+    els.quickEditHomophoneBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (!item) return;
+      els.inlineHomophoneInput.value = item.homophone || '';
+      els.homophoneDisplayRow.classList.add('hidden');
+      els.homophoneInlineEditRow.classList.remove('hidden');
+      els.inlineHomophoneInput.focus();
+    });
+
+    els.cancelInlineHomophoneBtn.addEventListener('click', () => {
+      els.homophoneInlineEditRow.classList.add('hidden');
+      els.homophoneDisplayRow.classList.remove('hidden');
+    });
+
+    function commitInlineHomophoneEdit() {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (!item) return;
+      const newHomophone = els.inlineHomophoneInput.value.trim();
+
+      if (item.isCustom) {
+        const target = state.customItems.find((it) => it.id === item.id);
+        if (target) target.homophone = newHomophone;
+      } else {
+        state.homophoneOverrides[item.id] = newHomophone;
+      }
+      saveProgress();
+      renderItemList();
+      renderDetailCard();
+      showToast('已儲存自訂諧音標註');
+    }
+
+    els.saveInlineHomophoneBtn.addEventListener('click', commitInlineHomophoneEdit);
+    els.inlineHomophoneInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitInlineHomophoneEdit();
+      } else if (e.key === 'Escape') {
+        els.homophoneInlineEditRow.classList.add('hidden');
+        els.homophoneDisplayRow.classList.remove('hidden');
+      }
+    });
+
+    // 詳情卡片上的「編輯 / 刪除」自訂項目按鈕
+    els.editCustomItemBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (item && item.isCustom) openCustomModal('ko2zh', item);
+    });
+
+    els.deleteCustomItemBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (item && item.isCustom) requestDeleteCustomItem(item);
+    });
+
+    // 匯出 / 匯入自訂字庫 (JSON)
+    els.exportCustomBtn.addEventListener('click', () => {
+      if (state.customItems.length === 0) {
+        showToast('目前「我的自訂字庫」尚無資料可匯出');
+        return;
+      }
+      const payload = {
+        app: 'korean-handwriting-custom-words',
+        exportedAt: new Date().toISOString(),
+        items: state.customItems
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `韓語自訂字庫_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${state.customItems.length} 筆自訂字句`);
+    });
+
+    els.importCustomBtn.addEventListener('click', () => {
+      els.importFileInput.value = '';
+      els.importFileInput.click();
+    });
+
+    els.importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          const rawList = Array.isArray(parsed) ? parsed : parsed?.items;
+          if (!Array.isArray(rawList)) throw new Error('格式不符');
+
+          let addedCount = 0;
+          rawList.forEach((entry) => {
+            if (entry && typeof entry.korean === 'string' && entry.korean.trim()) {
+              const ko = entry.korean.trim();
+              const auto = convertHangulToRomajiAndHomophone(ko);
+              state.customItems.unshift({
+                id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                korean: ko,
+                meaning: (entry.meaning || '').trim() || '自訂字句',
+                homophone: (entry.homophone || '').trim() || auto.homophone,
+                romaji: (entry.romaji || '').trim() || auto.romaji
+              });
+              addedCount++;
+            }
+          });
+
+          if (addedCount === 0) {
+            showToast('檔案中沒有有效的韓文字句資料');
+            return;
+          }
+
+          saveProgress();
+          state.activeTravelTab = 'custom';
+          state.currentTravelIndex = 0;
+          updateProgressUI();
+          renderSubTabs();
+          renderItemList();
+          renderDetailCard();
+          updateCanvasLayout();
+          showToast(`成功匯入 ${addedCount} 筆自訂字句！`);
+        } catch (err) {
+          console.error('匯入失敗:', err);
+          showToast('匯入失敗：請確認選擇正確的 JSON 字庫檔案');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    /**
+     * =========================================================================
+     * 11. 既有事件綁定與初始化
+     * =========================================================================
+     */
+    // Modal 事件
+    els.openAddModalBtn.addEventListener('click', () => openCustomModal('ko2zh', null));
+    els.closeModalBtn.addEventListener('click', closeCustomModal);
+    els.cancelModalBtn.addEventListener('click', closeCustomModal);
+    els.dirKoToZhBtn.addEventListener('click', () => setModalDirection('ko2zh'));
+    els.dirZhToKoBtn.addEventListener('click', () => setModalDirection('zh2ko'));
+    els.previewModalKoBtn.addEventListener('click', () => speakKorean(els.modalKoreanInput.value));
+    els.previewModalKoResultBtn.addEventListener('click', () => speakKorean(els.modalKoreanResultInput.value));
+
+    // 主模式切換
+    els.modeBtn40.addEventListener('click', () => {
+      if (state.appMode === '40') return;
+      state.appMode = '40';
+      clearCanvasStrokes();
+      renderMainModeTabs();
+      updateProgressUI();
+      renderSubTabs();
+      renderItemList();
+      renderDetailCard();
+      updateCanvasLayout();
+    });
+
+    els.modeBtnTravel.addEventListener('click', () => {
+      if (state.appMode === 'travel') return;
+      state.appMode = 'travel';
+      clearCanvasStrokes();
+      renderMainModeTabs();
+      updateProgressUI();
+      renderSubTabs();
+      renderItemList();
+      renderDetailCard();
+      updateCanvasLayout();
+    });
+
+    // 旅行字帖檢視切換 (逐字大格 / 整詞橫排)
+    els.viewSingleBtn.addEventListener('click', () => {
+      if (state.travelPracticeMode === 'single') return;
+      state.travelPracticeMode = 'single';
+      clearCanvasStrokes();
+      renderDetailCard();
+      updateCanvasLayout();
+    });
+
+    els.viewFullBtn.addEventListener('click', () => {
+      if (state.travelPracticeMode === 'full') return;
+      state.travelPracticeMode = 'full';
+      clearCanvasStrokes();
+      renderDetailCard();
+      updateCanvasLayout();
+    });
+
+    // 旅行逐字模式：上一個字 / 下一個字
+    els.prevCharBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (!item || item.hangulChars.length === 0) return;
+      const len = item.hangulChars.length;
+      state.travelCharIndex = (state.travelCharIndex - 1 + len) % len;
+      clearCanvasStrokes();
+      renderTravelCharBlocks(item);
+      redrawCanvas();
+    });
+
+    els.nextCharBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (!item || item.hangulChars.length === 0) return;
+      const len = item.hangulChars.length;
+      state.travelCharIndex = (state.travelCharIndex + 1) % len;
+      clearCanvasStrokes();
+      renderTravelCharBlocks(item);
+      redrawCanvas();
+    });
+
+    // 語音發音按鈕
+    els.speak40Btn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].speak));
+    els.speakExampleBtn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].example.word));
+    els.speakTravelFullBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      if (item) speakKorean(item.korean);
+    });
+    els.speakSingleCharBtn.addEventListener('click', () => {
+      const allItems = getAllTravelAndCustomItems();
+      const item = allItems[state.currentTravelIndex];
+      const ch = item?.hangulChars?.[state.travelCharIndex];
+      if (ch) speakKorean(ch);
+    });
+
+    // 語速切換
+    els.speedBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.speechRate = parseFloat(btn.dataset.rate);
+        els.speedBtns.forEach((b) => {
+          const isMatch = parseFloat(b.dataset.rate) === state.speechRate;
+          b.className = isMatch
+            ? 'speed-btn px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all'
+            : 'speed-btn px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all';
+        });
+      });
+    });
+
+    // 鎖定畫面開關
+    els.lockScreenBtn.addEventListener('click', () => setScreenLock(!state.isScreenLocked));
+    els.floatingUnlockBtn.addEventListener('click', () => setScreenLock(false));
+
+    // 描紅開關、透明度 (10%~60%)、格線樣式
+    els.toggleTrace.addEventListener('change', (e) => {
+      state.showTrace = e.target.checked;
+      redrawCanvas();
+    });
+
+    els.traceOpacity.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.traceOpacity = val / 100;
+      els.traceOpacityVal.textContent = `${val}%`;
+      redrawCanvas();
+    });
+
+    els.gridStyleSelect.addEventListener('change', (e) => {
+      state.gridStyle = e.target.value;
+      redrawCanvas();
+    });
+
+    // 畫布手寫與防觸控捲動事件綁定
     els.canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      els.canvas.setPointerCapture(e.pointerId);
+      if (els.canvas.setPointerCapture) {
+        try {
+          els.canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
       state.isDrawing = true;
       const pt = getNormalizedPoint(e);
       state.currentStroke = {
@@ -816,7 +2301,7 @@
       redrawCanvas();
     });
 
-    function finishStroke(e) {
+    function finishStroke() {
       if (!state.isDrawing) return;
       state.isDrawing = false;
       if (state.currentStroke && state.currentStroke.points.length > 0) {
@@ -829,58 +2314,16 @@
     els.canvas.addEventListener('pointerup', finishStroke);
     els.canvas.addEventListener('pointercancel', finishStroke);
 
-    /**
-     * =========================================================================
-     * 8. 事件綁定與初始化
-     * =========================================================================
-     */
-    // 分頁切換
-    els.tabBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetTab = btn.dataset.tab;
-        if (state.activeTab === targetTab) return;
-        state.activeTab = targetTab;
-        renderTabs();
-        renderCharGrid();
+    // 徹底攔截手機與平板在手寫區內的觸控預設行為，避免拖曳視窗或下拉重整
+    [els.canvasWrapper, els.canvas].forEach((target) => {
+      ['touchstart', 'touchmove', 'touchend'].forEach((evtName) => {
+        target.addEventListener(evtName, (e) => {
+          if (e.cancelable) e.preventDefault();
+        }, { passive: false });
       });
     });
 
-    // 發音按鈕
-    els.speakBtn.addEventListener('click', () => {
-      const item = ALL_ITEMS[state.currentIndex];
-      speakKorean(item.speak);
-    });
-
-    els.speakExampleBtn.addEventListener('click', () => {
-      const item = ALL_ITEMS[state.currentIndex];
-      speakKorean(item.example.word);
-    });
-
-    // 語速切換
-    els.speedNormal.addEventListener('click', () => {
-      state.speechRate = 1.0;
-      els.speedNormal.className = 'px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all';
-      els.speedSlow.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all';
-    });
-
-    els.speedSlow.addEventListener('click', () => {
-      state.speechRate = 0.65;
-      els.speedSlow.className = 'px-2.5 py-1 rounded-lg bg-white text-indigoHan shadow-sm transition-all';
-      els.speedNormal.className = 'px-2.5 py-1 rounded-lg text-stone-500 hover:text-ink transition-all';
-    });
-
-    // 描紅開關與輔助線切換
-    els.toggleTrace.addEventListener('change', (e) => {
-      state.showTrace = e.target.checked;
-      redrawCanvas();
-    });
-
-    els.gridStyleSelect.addEventListener('change', (e) => {
-      state.gridStyle = e.target.value;
-      redrawCanvas();
-    });
-
-    // 筆刷顏色選擇
+    // 筆色與粗細
     els.colorBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         state.brushColor = btn.dataset.color;
@@ -889,7 +2332,6 @@
       });
     });
 
-    // 筆刷粗細調整
     els.brushSize.addEventListener('input', (e) => {
       state.brushSize = Number(e.target.value);
       els.brushSizeVal.textContent = state.brushSize;
@@ -904,51 +2346,63 @@
 
     els.clearBtn.addEventListener('click', () => {
       if (state.strokes.length === 0) return;
-      state.strokes = [];
+      clearCanvasStrokes();
       redrawCanvas();
     });
 
-    // 上一個 / 下一個 / 標記已熟練
-    els.prevBtn.addEventListener('click', () => selectCharacter(state.currentIndex - 1));
-    els.nextBtn.addEventListener('click', () => selectCharacter(state.currentIndex + 1));
+    // 上一個 / 下一個項目
+    els.prevItemBtn.addEventListener('click', () => {
+      if (state.appMode === '40') select40Item(state.current40Index - 1);
+      else selectTravelItem(state.currentTravelIndex - 1);
+    });
 
+    els.nextItemBtn.addEventListener('click', () => {
+      if (state.appMode === '40') select40Item(state.current40Index + 1);
+      else selectTravelItem(state.currentTravelIndex + 1);
+    });
+
+    // 標記已熟練
     els.masterBtn.addEventListener('click', () => {
-      const char = ALL_ITEMS[state.currentIndex].char;
-      if (state.masteredSet.has(char)) {
-        state.masteredSet.delete(char);
-        showToast(`已取消「${char}」的熟練標記`);
+      if (state.appMode === '40') {
+        const ch = ALL_40_ITEMS[state.current40Index].char;
+        if (state.mastered40Set.has(ch)) {
+          state.mastered40Set.delete(ch);
+          showToast(`已取消「${ch}」的熟練標記`);
+        } else {
+          state.mastered40Set.add(ch);
+          showToast(`太棒了！已將「${ch}」標記為熟練`);
+        }
       } else {
-        state.masteredSet.add(char);
-        showToast(`太棒了！已將「${char}」標記為熟練`);
+        const allItems = getAllTravelAndCustomItems();
+        const item = allItems[state.currentTravelIndex];
+        if (!item) return;
+        if (state.masteredTravelSet.has(item.id)) {
+          state.masteredTravelSet.delete(item.id);
+          showToast(`已取消「${item.meaning}」的熟練標記`);
+        } else {
+          state.masteredTravelSet.add(item.id);
+          showToast(`太棒了！已學會「${item.meaning}」`);
+        }
       }
       saveProgress();
       updateProgressUI();
-      renderCharGrid();
+      renderItemList();
       renderDetailCard();
     });
 
-    // 鍵盤左右方向鍵快速切換字元
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') {
-        selectCharacter(state.currentIndex - 1);
-      } else if (e.key === 'ArrowRight') {
-        selectCharacter(state.currentIndex + 1);
-      }
-    });
-
-    // 視窗縮放時重新計算畫布解析度
-    window.addEventListener('resize', resizeCanvas);
+    // 視窗縮放時重新計算畫布
+    window.addEventListener('resize', updateCanvasLayout);
 
     // 啟動應用程式
     window.addEventListener('load', () => {
       loadProgress();
+      renderMainModeTabs();
       updateProgressUI();
-      renderTabs();
-      renderCharGrid();
+      renderSubTabs();
+      renderItemList();
       renderDetailCard();
-      resizeCanvas();
+      updateCanvasLayout();
 
-      // 預先載入瀏覽器語音列表
       if ('speechSynthesis' in window) {
         window.speechSynthesis.getVoices();
       }
