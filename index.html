@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>韓語40音與旅行字句・手寫字帖（支援自訂擴充字庫）</title>
   <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -44,6 +44,14 @@
       overscroll-behavior-y: none;
     }
 
+    /* 確保所有按鈕與控制項在手機觸控時零延遲且可正常點擊 */
+    button, select, label {
+      touch-action: manipulation;
+    }
+    button:not(:disabled) {
+      cursor: pointer;
+    }
+
     /* 韓文字體專用類別 */
     .font-hangul {
       font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -64,10 +72,9 @@
       display: block;
     }
 
-    /* 頁面鎖定狀態樣式 */
+    /* 頁面鎖定狀態樣式：僅鎖定外層捲動，保留按鈕與清單可正常操作 */
     body.screen-locked {
       overflow: hidden !important;
-      touch-action: none !important;
       overscroll-behavior: none !important;
     }
 
@@ -605,437 +612,85 @@
   <script>
     /**
      * =========================================================================
-     * 1. 韓語 40 音完整教學資料庫 (基本母音 10、複合母音 11、基本子音 14、雙子音 5)
+     * 1. 韓語 40 音完整教學資料庫 (基本母音 10 + 複合母音 11 + 基本子音 14 + 雙子音 5)
      * =========================================================================
      */
     const KOREAN_40_DATA = {
-      basicVowels: {
+      basic_vowels: {
         label: '基本母音 (10)',
-        shortLabel: '基本母音',
-        desc: '韓語發音的基礎，由天（・）、地（ㅡ）、人（ㅣ）三元素演變而來。',
+        desc: '韓語最基礎的 10 個母音，由天(ㆍ)、地(ㅡ)、人(ㅣ)三元素組合而成。',
         items: [
-          { char: 'ㅏ', romaji: 'a', zhHint: '近似中文「啊」，嘴巴自然張大發音。', strokes: 2, strokeOrder: '先由上往下寫一長豎，再從豎的中間向右寫一短橫。', speak: '아', example: { word: '아이', romaji: 'a-i', meaning: '小孩' } },
-          { char: 'ㅑ', romaji: 'ya', zhHint: '近似中文「呀」，由「ㅣ」快速滑向「ㅏ」。', strokes: 3, strokeOrder: '先寫一長豎，再由上而下依序向右寫兩短橫。', speak: '야', example: { word: '야구', romaji: 'ya-gu', meaning: '棒球' } },
-          { char: 'ㅓ', romaji: 'eo', zhHint: '嘴型微張呈橢圓，舌頭微往後縮，介於「喔」與「啊」之間。', strokes: 2, strokeOrder: '先由左向右寫一短橫，再從右端由上往下寫一長豎。', speak: '어', example: { word: '어머니', romaji: 'eo-meo-ni', meaning: '母親' } },
-          { char: 'ㅕ', romaji: 'yeo', zhHint: '由「ㅣ」快速滑向「ㅓ」，近似帶點「唷」音的「어」。', strokes: 3, strokeOrder: '先由上而下寫兩短橫，再於右側由上往下寫一長豎。', speak: '여', example: { word: '여자', romaji: 'yeo-ja', meaning: '女生' } },
-          { char: 'ㅗ', romaji: 'o', zhHint: '雙唇圓攏向前突出，發出飽滿的「歐」音。', strokes: 2, strokeOrder: '先由上往下寫一短豎，再由左向右寫一長橫。', speak: '오', example: { word: '오이', romaji: 'o-i', meaning: '小黃瓜' } },
-          { char: 'ㅛ', romaji: 'yo', zhHint: '由「ㅣ」滑向圓唇的「ㅗ」，近似中文「唷」。', strokes: 3, strokeOrder: '先由左而右寫兩短豎，再由左向右寫一長橫。', speak: '요', example: { word: '요리', romaji: 'yo-ri', meaning: '料理' } },
-          { char: 'ㅜ', romaji: 'u', zhHint: '雙唇向前嘟起呈小圓孔，近似中文「烏」。', strokes: 2, strokeOrder: '先由左向右寫一長橫，再從中間由上往下寫一短豎。', speak: '우', example: { word: '우유', romaji: 'u-yu', meaning: '牛奶' } },
-          { char: 'ㅠ', romaji: 'yu', zhHint: '由「ㅣ」滑向「ㅜ」，近似英文「you」的母音。', strokes: 3, strokeOrder: '先由左向右寫一長橫，再由左而右寫兩短豎。', speak: '유', example: { word: '유리', romaji: 'yu-ri', meaning: '玻璃' } },
-          { char: 'ㅡ', romaji: 'eu', zhHint: '嘴角向兩側拉平、上下齒微合，近似中文「資」的韻母。', strokes: 1, strokeOrder: '由左向右平穩寫一長橫。', speak: '으', example: { word: '으뜸', romaji: 'eu-tteum', meaning: '第一、最棒' } },
-          { char: 'ㅣ', romaji: 'i', zhHint: '嘴角微向兩側展開，近似中文「衣」。', strokes: 1, strokeOrder: '由上往下垂直寫一長豎。', speak: '이', example: { word: '이마', romaji: 'i-ma', meaning: '額頭' } }
+          { char: 'ㅏ', romaji: 'a', zhHint: '近似中文「啊」，嘴巴自然張大發音。', strokes: 2, strokeOrder: '1. 由上往下寫垂直長豎 (ㅣ)  2. 由左往右寫中間短橫', speak: '아', example: { word: '아이', romaji: 'a-i', meaning: '小孩' } },
+          { char: 'ㅑ', romaji: 'ya', zhHint: '近似中文「呀」(i + a 連讀)，先發短「一」再滑向「啊」。', strokes: 3, strokeOrder: '1. 由上往下寫長豎  2. 由左往右寫上方短橫  3. 再寫下方短橫', speak: '야', example: { word: '야구', romaji: 'ya-gu', meaning: '棒球' } },
+          { char: 'ㅓ', romaji: 'eo', zhHint: '嘴巴自然張開、舌根微向後縮，發音介於「哦」與「呃」之間。', strokes: 2, strokeOrder: '1. 由左往右寫中間短橫  2. 由上往下寫垂直長豎', speak: '어', example: { word: '어머니', romaji: 'eo-meo-ni', meaning: '媽媽' } },
+          { char: 'ㅕ', romaji: 'yeo', zhHint: '先發短「一」再滑向「ㅓ」(i + eo 連讀)。', strokes: 3, strokeOrder: '1. 由左往右寫上方短橫  2. 再寫下方短橫  3. 由上往下寫長豎', speak: '여', example: { word: '여자', romaji: 'yeo-ja', meaning: '女生' } },
+          { char: 'ㅗ', romaji: 'o', zhHint: '雙唇向前攏成小圓形，近似中文「喔」。', strokes: 2, strokeOrder: '1. 由上往下寫中間短豎  2. 由左往右寫下方長橫', speak: '오', example: { word: '오이', romaji: 'o-i', meaning: '小黃瓜' } },
+          { char: 'ㅛ', romaji: 'yo', zhHint: '先發短「一」再攏唇發「喔」(i + o 連讀)，近似「優」。', strokes: 3, strokeOrder: '1. 由上往下寫左側短豎  2. 再寫右側短豎  3. 由左往右寫長橫', speak: '요', example: { word: '요리', romaji: 'yo-ri', meaning: '料理' } },
+          { char: 'ㅜ', romaji: 'u', zhHint: '雙唇向前突出成小圓孔，近似中文「屋」。', strokes: 2, strokeOrder: '1. 由左往右寫上方長橫  2. 由上往下寫中間短豎', speak: '우', example: { word: '우유', romaji: 'u-yu', meaning: '牛奶' } },
+          { char: 'ㅠ', romaji: 'yu', zhHint: '先發短「一」再滑向「屋」(i + u 連讀)，近似「溜」的韻母。', strokes: 3, strokeOrder: '1. 由左往右寫上方長橫  2. 由上往下寫左側短豎  3. 再寫右側短豎', speak: '유', example: { word: '유리', romaji: 'yu-ri', meaning: '玻璃' } },
+          { char: 'ㅡ', romaji: 'eu', zhHint: '嘴角向兩側拉平、上下齒微合，近似中文「資」的韻母（不捲舌）。', strokes: 1, strokeOrder: '1. 由左往右寫一筆平直長橫', speak: '으', example: { word: '으뜸', romaji: 'eu-tteum', meaning: '第一、最棒' } },
+          { char: 'ㅣ', romaji: 'i', zhHint: '嘴角向兩側拉開，近似中文「一」。', strokes: 1, strokeOrder: '1. 由上往下寫一筆垂直長豎', speak: '이', example: { word: '이름', romaji: 'i-reum', meaning: '名字' } }
         ]
       },
-      compoundVowels: {
+      compound_vowels: {
         label: '複合母音 (11)',
-        shortLabel: '複合母音',
-        desc: '由兩個基本母音組合而成，現代韓語中「ㅐ」與「ㅔ」發音已非常接近。',
+        desc: '由兩個或三個基本母音結合而成的 11 個複合母音。',
         items: [
-          { char: 'ㅐ', romaji: 'ae', zhHint: '嘴型比「ㅔ」略大，近似英文「apple」的「a」。', strokes: 3, strokeOrder: '先寫「ㅏ」，再於右側由上往下寫一長豎。', speak: '애', example: { word: '개', romaji: 'gae', meaning: '狗' } },
-          { char: 'ㅒ', romaji: 'yae', zhHint: '在「ㅐ」前加上「ㅣ」滑音，近似「耶（嘴張大）」。', strokes: 4, strokeOrder: '先寫「ㅑ」，再於右側由上往下寫一長豎。', speak: '얘', example: { word: '얘기', romaji: 'yae-gi', meaning: '故事、話題' } },
-          { char: 'ㅔ', romaji: 'e', zhHint: '嘴型自然半開，近似中文「欸」或英文「bed」的「e」。', strokes: 3, strokeOrder: '先寫「ㅓ」，再於右側由上往下寫一長豎。', speak: '에', example: { word: '게', romaji: 'ge', meaning: '螃蟹' } },
-          { char: 'ㅖ', romaji: 'ye', zhHint: '在「ㅔ」前加上「ㅣ」滑音，近似中文「耶」。', strokes: 4, strokeOrder: '先寫「ㅕ」，再於右側由上往下寫一長豎。', speak: '예', example: { word: '예쁘다', romaji: 'ye-ppeu-da', meaning: '漂亮' } },
-          { char: 'ㅘ', romaji: 'wa', zhHint: '「ㅗ」與「ㅏ」快速連讀，近似中文「哇」。', strokes: 4, strokeOrder: '先寫上方的「ㅗ」，再寫右側的「ㅏ」。', speak: '와', example: { word: '과자', romaji: 'gwa-ja', meaning: '餅乾零食' } },
-          { char: 'ㅙ', romaji: 'wae', zhHint: '「ㅗ」與「ㅐ」快速連讀，近似中文「歪／喂」。', strokes: 5, strokeOrder: '先寫「ㅗ」，再寫右側的「ㅐ」。', speak: '왜', example: { word: '왜', romaji: 'wae', meaning: '為什麼' } },
-          { char: 'ㅚ', romaji: 'oe', zhHint: '現代韓語多讀作「웨」，近似英文「way」的前半音。', strokes: 3, strokeOrder: '先寫「ㅗ」，再於右側寫一長豎「ㅣ」。', speak: '외', example: { word: '외국', romaji: 'oe-guk', meaning: '外國' } },
-          { char: 'ㅝ', romaji: 'wo', zhHint: '「ㅜ」與「ㅓ」快速連讀，近似中文「窩」。', strokes: 4, strokeOrder: '先寫上方的「ㅜ」，再寫右側的「ㅓ」。', speak: '워', example: { word: '원숭이', romaji: 'won-sung-i', meaning: '猴子' } },
-          { char: 'ㅞ', romaji: 'we', zhHint: '「ㅜ」與「ㅔ」快速連讀，近似中文「喂」。', strokes: 5, strokeOrder: '先寫「ㅜ」，再寫右側的「ㅔ」。', speak: '웨', example: { word: '웨이터', romaji: 'we-i-teo', meaning: '服務生' } },
-          { char: 'ㅟ', romaji: 'wi', zhHint: '「ㅜ」與「ㅣ」快速連讀，近似英文「we」。', strokes: 3, strokeOrder: '先寫「ㅜ」，再於右側寫一長豎「ㅣ」。', speak: '위', example: { word: '위', romaji: 'wi', meaning: '上面、胃' } },
-          { char: 'ㅢ', romaji: 'ui', zhHint: '由「ㅡ」快速滑向「ㅣ」；作所有格「的」時常讀「에」。', strokes: 2, strokeOrder: '先寫一長橫「ㅡ」，再於右側寫一長豎「ㅣ」。', speak: '의', example: { word: '의자', romaji: 'ui-ja', meaning: '椅子' } }
+          { char: 'ㅐ', romaji: 'ae', zhHint: '嘴型比「ㅔ」略大，近似英文 "apple" 的 "a"。', strokes: 3, strokeOrder: '1. 寫左側長豎  2. 寫中間短橫  3. 寫右側長豎', speak: '애', example: { word: '개', romaji: 'gae', meaning: '狗' } },
+          { char: 'ㅒ', romaji: 'yae', zhHint: '先發短「一」再滑向「ㅐ」(i + ae 連讀)。', strokes: 4, strokeOrder: '1. 左長豎  2. 上短橫  3. 下短橫  4. 右長豎', speak: '얘', example: { word: '얘기', romaji: 'yae-gi', meaning: '故事、談話' } },
+          { char: 'ㅔ', romaji: 'e', zhHint: '近似中文「耶」的韻母，現代韓語口語中與「ㅐ」發音極為相近。', strokes: 3, strokeOrder: '1. 寫中間短橫  2. 寫中間長豎  3. 寫右側長豎', speak: '에', example: { word: '네', romaji: 'ne', meaning: '是的' } },
+          { char: 'ㅖ', romaji: 'ye', zhHint: '近似中文「耶」(i + e 連讀)。', strokes: 4, strokeOrder: '1. 上短橫  2. 下短橫  3. 中長豎  4. 右長豎', speak: '예', example: { word: '예쁘다', romaji: 'ye-ppeu-da', meaning: '漂亮' } },
+          { char: 'ㅘ', romaji: 'wa', zhHint: '「ㅗ」與「ㅏ」快速連讀，近似中文「哇」。', strokes: 4, strokeOrder: '1. 先寫左側「ㅗ」(短豎、長橫)  2. 再寫右側「ㅏ」(長豎、短橫)', speak: '와', example: { word: '과일', romaji: 'gwa-il', meaning: '水果' } },
+          { char: 'ㅙ', romaji: 'wae', zhHint: '「ㅗ」與「ㅐ」快速連讀，近似中文「歪」。', strokes: 5, strokeOrder: '1. 先寫左側「ㅗ」  2. 再寫右側「ㅐ」', speak: '왜', example: { word: '왜', romaji: 'wae', meaning: '為什麼' } },
+          { char: 'ㅚ', romaji: 'oe', zhHint: '現代韓語發音與「ㅙ、ㅞ」相同，近似中文「喂」。', strokes: 3, strokeOrder: '1. 先寫左側「ㅗ」  2. 再寫右側長豎「ㅣ」', speak: '외', example: { word: '외국', romaji: 'oe-guk', meaning: '外國' } },
+          { char: 'ㅝ', romaji: 'wo', zhHint: '「ㅜ」與「ㅓ」快速連讀，近似中文「窩」。', strokes: 4, strokeOrder: '1. 先寫上方「ㅜ」(長橫、短豎)  2. 再寫右側「ㅓ」(短橫、長豎)', speak: '워', example: { word: '뭐', romaji: 'mwo', meaning: '什麼' } },
+          { char: 'ㅞ', romaji: 'we', zhHint: '「ㅜ」與「ㅔ」快速連讀，近似中文「威」。', strokes: 5, strokeOrder: '1. 先寫上方「ㅜ」  2. 再寫右側「ㅔ」', speak: '웨', example: { word: '웨이터', romaji: 'we-i-teo', meaning: '服務生' } },
+          { char: 'ㅟ', romaji: 'wi', zhHint: '「ㅜ」與「ㅣ」快速連讀，近似中文「威」。', strokes: 3, strokeOrder: '1. 先寫上方「ㅜ」  2. 再寫右側長豎「ㅣ」', speak: '위', example: { word: '위', romaji: 'wi', meaning: '上面' } },
+          { char: 'ㅢ', romaji: 'ui', zhHint: '先發「ㅡ」再滑向「ㅣ」；作所有格助詞時常讀作「에 (e)」。', strokes: 2, strokeOrder: '1. 先寫水平長橫「ㅡ」  2. 再寫右側長豎「ㅣ」', speak: '의', example: { word: '의사', romaji: 'ui-sa', meaning: '醫生' } }
         ]
       },
-      basicConsonants: {
+      basic_consonants: {
         label: '基本子音 (14)',
-        shortLabel: '基本子音',
-        desc: '依照發音器官（舌、唇、齒、喉）形狀設計的 14 個基礎子音。',
+        desc: '模仿發音器官形狀所創造的 14 個基礎子音，須搭配母音拼讀。',
         items: [
-          { char: 'ㄱ', romaji: 'g / k', zhHint: '字首不送氣近似「ㄍ」，字中濁化近似「g」。', strokes: 1, strokeOrder: '由左向右一橫折向下，一筆完成。', speak: '가', example: { word: '가방', romaji: 'ga-bang', meaning: '包包' } },
-          { char: 'ㄴ', romaji: 'n', zhHint: '舌尖抵住上齒齦鼻音，近似中文「ㄋ」。', strokes: 1, strokeOrder: '由上往下再向右折，一筆完成。', speak: '나', example: { word: '나무', romaji: 'na-mu', meaning: '樹木' } },
-          { char: 'ㄷ', romaji: 'd / t', zhHint: '字首不送氣近似「ㄉ」，字中濁化近似「d」。', strokes: 2, strokeOrder: '先寫上方一橫，再由左往下折向右寫「ㄴ」。', speak: '다', example: { word: '다리', romaji: 'da-ri', meaning: '橋樑、腿' } },
-          { char: 'ㄹ', romaji: 'r / l', zhHint: '字首為彈舌音（近「ㄌ/r」），字尾為舌側音「l」。', strokes: 3, strokeOrder: '先寫「ㄱ」，中間寫一橫，最後寫「ㄴ」。', speak: '라', example: { word: '라디오', romaji: 'ra-di-o', meaning: '收音機' } },
-          { char: 'ㅁ', romaji: 'm', zhHint: '雙唇緊閉鼻音，近似中文「ㄇ」。', strokes: 3, strokeOrder: '先寫左豎，再寫「ㄱ」，最後封底一橫。', speak: '마', example: { word: '마음', romaji: 'ma-eum', meaning: '心意' } },
-          { char: 'ㅂ', romaji: 'b / p', zhHint: '字首不送氣近似「ㄅ」，字中濁化近似「b」。', strokes: 4, strokeOrder: '先寫左右兩豎，再寫中間橫與底部橫。', speak: '바', example: { word: '바다', romaji: 'ba-da', meaning: '大海' } },
-          { char: 'ㅅ', romaji: 's', zhHint: '舌尖靠近齒齦送氣，近似中文「ㄙ」（遇「ㅣ」近「ㄒ」）。', strokes: 2, strokeOrder: '先寫左撇，再從中間向右下方寫右捺。', speak: '사', example: { word: '사과', romaji: 'sa-gwa', meaning: '蘋果' } },
-          { char: 'ㅇ', romaji: 'ng / 無聲', zhHint: '在子音位置不發音；在韻尾位置發後鼻音「ng」。', strokes: 1, strokeOrder: '由頂端逆時針畫一圓圈。', speak: '아', example: { word: '아기', romaji: 'a-gi', meaning: '嬰兒' } },
-          { char: 'ㅈ', romaji: 'j', zhHint: '近似中文「ㄗ/ㄐ」，不送氣輕讀。', strokes: 2, strokeOrder: '先寫上方一橫折左撇，再寫右捺。', speak: '자', example: { word: '자동차', romaji: 'ja-dong-cha', meaning: '汽車' } },
-          { char: 'ㅊ', romaji: 'ch', zhHint: '「ㅈ」的送氣音，氣流較強，近似「ㄘ/ㄑ」。', strokes: 3, strokeOrder: '先寫頂端短橫（或短豎），再寫下方的「ㅈ」。', speak: '차', example: { word: '차', romaji: 'cha', meaning: '茶、車' } },
-          { char: 'ㅋ', romaji: 'k', zhHint: '「ㄱ」的送氣音，強烈送氣近似中文「ㄎ」。', strokes: 2, strokeOrder: '先寫「ㄱ」，再於中間加寫一橫。', speak: '카', example: { word: '카메라', romaji: 'ka-me-ra', meaning: '相機' } },
-          { char: 'ㅌ', romaji: 't', zhHint: '「ㄷ」的送氣音，強烈送氣近似中文「ㄊ」。', strokes: 3, strokeOrder: '由上而下依序寫兩橫，最後寫「ㄴ」。', speak: '타', example: { word: '타조', romaji: 'ta-jo', meaning: '鴕鳥' } },
-          { char: 'ㅍ', romaji: 'p', zhHint: '「ㅂ」的送氣音，強烈送氣近似中文「ㄆ」。', strokes: 4, strokeOrder: '先寫上方一橫，再寫中間兩豎，最後封底一橫。', speak: '파', example: { word: '포도', romaji: 'po-do', meaning: '葡萄' } },
-          { char: 'ㅎ', romaji: 'h', zhHint: '喉音輕輕吐氣，近似中文「ㄏ」。', strokes: 3, strokeOrder: '依序寫頂點、長橫，最後在下方畫一圓圈。', speak: '하', example: { word: '하늘', romaji: 'ha-neul', meaning: '天空' } }
+          { char: 'ㄱ', romaji: 'g / k', zhHint: '在字首時不送氣，近似輕聲「ㄎ」(k)；在母音間濁化為「ㄍ」(g)。', strokes: 1, strokeOrder: '1. 由左往右寫橫，再順勢向下折一筆完成', speak: '가', example: { word: '가방', romaji: 'ga-bang', meaning: '包包' } },
+          { char: 'ㄴ', romaji: 'n', zhHint: '舌尖抵住上齒齦，鼻音近似中文「ㄋ」。', strokes: 1, strokeOrder: '1. 由上往下寫豎，再順勢向右折一筆完成', speak: '나', example: { word: '나무', romaji: 'na-mu', meaning: '樹木' } },
+          { char: 'ㄷ', romaji: 'd / t', zhHint: '在字首時不送氣，近似輕聲「ㄊ」(t)；在母音間濁化為「ㄉ」(d)。', strokes: 2, strokeOrder: '1. 由左往右寫上方橫畫  2. 由上往下寫豎並向右折', speak: '다', example: { word: '다리', romaji: 'da-ri', meaning: '橋樑／腿' } },
+          { char: 'ㄹ', romaji: 'r / l', zhHint: '在母音間為彈舌音「r」(近似「ㄌ」輕彈)；在字尾收音為「l」。', strokes: 3, strokeOrder: '1. 橫折向下  2. 中間短橫  3. 豎折向右', speak: '라', example: { word: '라면', romaji: 'ra-myeon', meaning: '泡麵' } },
+          { char: 'ㅁ', romaji: 'm', zhHint: '雙唇緊閉發出鼻音，近似中文「ㄇ」。', strokes: 3, strokeOrder: '1. 左側長豎  2. 上橫折向右並向下  3. 底部封口橫畫', speak: '마', example: { word: '마음', romaji: 'ma-eum', meaning: '心意' } },
+          { char: 'ㅂ', romaji: 'b / p', zhHint: '在字首時不送氣，近似輕聲「ㄆ」(p)；在母音間濁化為「ㄅ」(b)。', strokes: 4, strokeOrder: '1. 左側長豎  2. 右側長豎  3. 中間短橫  4. 底部短橫', speak: '바', example: { word: '바다', romaji: 'ba-da', meaning: '大海' } },
+          { char: 'ㅅ', romaji: 's', zhHint: '舌尖靠近上齒齦送氣，近似中文「ㄙ」；遇「ㅣ」時近似「ㄒ」。', strokes: 2, strokeOrder: '1. 由上往左下寫長撇  2. 由中間偏上往右下寫短捺', speak: '사', example: { word: '사랑', romaji: 'sa-rang', meaning: '愛情' } },
+          { char: 'ㅇ', romaji: 'ng / 無聲', zhHint: '在子音位置（字首）時不發音，僅作母音的輔助符號；作收尾音時發「ng」。', strokes: 1, strokeOrder: '1. 從頂端逆時針畫一個圓圈', speak: '아', example: { word: '아침', romaji: 'a-chim', meaning: '早晨' } },
+          { char: 'ㅈ', romaji: 'j / ch', zhHint: '在字首時不送氣，近似輕聲「ㄑ/ㄘ」；在母音間濁化為「ㄐ」(j)。', strokes: 2, strokeOrder: '1. 上橫連左下撇  2. 右下短捺', speak: '자', example: { word: '자동차', romaji: 'ja-dong-cha', meaning: '汽車' } },
+          { char: 'ㅊ', romaji: 'ch', zhHint: '強烈送氣音，近似中文「ㄘ」或「ㄑ」(搭配「ㅣ」時)。', strokes: 3, strokeOrder: '1. 頂端短點(或短橫)  2. 橫連左下撇  3. 右下短捺', speak: '차', example: { word: '차', romaji: 'cha', meaning: '茶／車子' } },
+          { char: 'ㅋ', romaji: 'k', zhHint: '強烈送氣音，比「ㄱ」氣流更強，近似中文「ㄎ」。', strokes: 2, strokeOrder: '1. 橫折向下  2. 中間短橫', speak: '카', example: { word: '커피', romaji: 'keo-pi', meaning: '咖啡' } },
+          { char: 'ㅌ', romaji: 't', zhHint: '強烈送氣音，比「ㄷ」氣流更強，近似中文「ㄊ」。', strokes: 3, strokeOrder: '1. 上方橫畫  2. 中間短橫  3. 豎折向右', speak: '타', example: { word: '토마토', romaji: 'to-ma-to', meaning: '番茄' } },
+          { char: 'ㅍ', romaji: 'p', zhHint: '強烈送氣音，雙唇爆破送氣，近似中文「ㄆ」。', strokes: 4, strokeOrder: '1. 上方長橫  2. 左側短豎  3. 右側短豎  4. 底部長橫', speak: '파', example: { word: '포도', romaji: 'po-do', meaning: '葡萄' } },
+          { char: 'ㅎ', romaji: 'h', zhHint: '喉嚨呼氣音，近似中文「ㄏ」。', strokes: 3, strokeOrder: '1. 頂端短點  2. 第二筆長橫  3. 下方畫圓圈', speak: '하', example: { word: '하늘', romaji: 'ha-neul', meaning: '天空' } }
         ]
       },
-      doubleConsonants: {
+      double_consonants: {
         label: '雙子音 (5)',
-        shortLabel: '雙子音',
-        desc: '發音時聲帶緊繃、不送氣且音調較高（緊音），力道短促有力。',
+        desc: '由基本子音並排寫成的 5 個緊音，發音時喉嚨與聲帶需用力擠壓、不送氣。',
         items: [
-          { char: 'ㄲ', romaji: 'kk', zhHint: '喉頭緊繃不送氣的「ㄍ」，力道強且音調高。', strokes: 2, strokeOrder: '由左向右連續寫兩個緊靠的「ㄱ」。', speak: '까', example: { word: '꼬리', romaji: 'kko-ri', meaning: '尾巴' } },
-          { char: 'ㄸ', romaji: 'tt', zhHint: '喉頭緊繃不送氣的「ㄉ」，短促有力。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㄷ」。', speak: '따', example: { word: '딸기', romaji: 'ttal-gi', meaning: '草莓' } },
-          { char: 'ㅃ', romaji: 'pp', zhHint: '雙唇緊閉後爆破但不送氣的「ㄅ」。', strokes: 8, strokeOrder: '由左向右連續寫兩個緊靠的「ㅂ」。', speak: '빠', example: { word: '빵', romaji: 'ppang', meaning: '麵包' } },
-          { char: 'ㅆ', romaji: 'ss', zhHint: '舌尖緊繃不送氣的「ㄙ」，聲音尖銳清晰。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㅅ」。', speak: '싸', example: { word: '쓰레기', romaji: 'sseu-re-gi', meaning: '垃圾' } },
-          { char: 'ㅉ', romaji: 'jj', zhHint: '喉頭緊繃不送氣的「ㄐ」，力道集中。', strokes: 4, strokeOrder: '由左向右連續寫兩個緊靠的「ㅈ」。', speak: '짜', example: { word: '찌개', romaji: 'jji-gae', meaning: '韓式鍋物' } }
+          { char: 'ㄲ', romaji: 'kk', zhHint: '聲帶緊繃用力發音、不送氣，近似中文重音「ㄍ」。', strokes: 2, strokeOrder: '1. 左側寫「ㄱ」  2. 右側緊鄰再寫「ㄱ」', speak: '까', example: { word: '꼬리', romaji: 'kko-ri', meaning: '尾巴' } },
+          { char: 'ㄸ', romaji: 'tt', zhHint: '聲帶緊繃用力發音、不送氣，近似中文重音「ㄉ」。', strokes: 4, strokeOrder: '1. 左側寫「ㄷ」  2. 右側緊鄰再寫「ㄷ」', speak: '따', example: { word: '딸기', romaji: 'ttal-gi', meaning: '草莓' } },
+          { char: 'ㅃ', romaji: 'pp', zhHint: '雙唇緊閉用力爆破、不送氣，近似中文重音「ㄅ」。', strokes: 8, strokeOrder: '1. 左側寫「ㅂ」  2. 右側緊鄰再寫「ㅂ」', speak: '빠', example: { word: '빵', romaji: 'ppang', meaning: '麵包' } },
+          { char: 'ㅆ', romaji: 'ss', zhHint: '舌尖用力抵近上齒齦擠出氣流，近似中文重音「ㄙ」。', strokes: 4, strokeOrder: '1. 左側寫「ㅅ」  2. 右側緊鄰再寫「ㅅ」', speak: '싸', example: { word: '싸다', romaji: 'ssa-da', meaning: '便宜／打包' } },
+          { char: 'ㅉ', romaji: 'jj', zhHint: '聲帶緊繃用力發音、不送氣，近似中文重音「ㄐ/ㄗ」。', strokes: 4, strokeOrder: '1. 左側寫「ㅈ」  2. 右側緊鄰再寫「ㅈ」', speak: '짜', example: { word: '짜다', romaji: 'jja-da', meaning: '鹹' } }
         ]
       }
     };
 
-    /**
-     * =========================================================================
-     * 2. 旅行常用單字與句子字帖資料庫 + 韓文音節自動轉諧音/拼音引擎
-     * =========================================================================
-     */
-    const TRAVEL_DATA = {
-      greetings: {
-        label: '👋 基本問候',
-        desc: '韓國自由行每天必備的禮貌問候與溝通表達。',
-        items: [
-          { id: 'tr_g1', korean: '안녕하세요', meaning: '你好／您好', homophone: '安妞哈塞優', romaji: 'an-nyeong-ha-se-yo' },
-          { id: 'tr_g2', korean: '감사합니다', meaning: '謝謝您', homophone: '康撒哈米達', romaji: 'gam-sa-ham-ni-da' },
-          { id: 'tr_g3', korean: '죄송합니다', meaning: '對不起／不好意思', homophone: '推松哈米達', romaji: 'joe-song-ham-ni-da' },
-          { id: 'tr_g4', korean: '실례합니다', meaning: '打擾一下／借過', homophone: '西列哈米達', romaji: 'sil-lye-ham-ni-da' },
-          { id: 'tr_g5', korean: '잠시만요', meaning: '請稍等一下', homophone: '詹西曼優', romaji: 'jam-si-man-yo' },
-          { id: 'tr_g6', korean: '괜찮아요', meaning: '沒關係／可以', homophone: '關洽那優', romaji: 'gwaen-chan-a-yo' }
-        ]
-      },
-      restaurant: {
-        label: '🍜 餐廳點餐',
-        desc: '看菜單、點餐、調整辣度與結帳外帶實用句。',
-        items: [
-          { id: 'tr_r1', korean: '메뉴판 주세요', meaning: '請給我菜單', homophone: '咩紐判 主塞優', romaji: 'me-nyu-pan ju-se-yo' },
-          { id: 'tr_r2', korean: '이거 주세요', meaning: '請給我這個', homophone: '伊勾 主塞優', romaji: 'i-geo ju-se-yo' },
-          { id: 'tr_r3', korean: '물 좀 주세요', meaning: '請給我水', homophone: '木 宗 主塞優', romaji: 'mul jom ju-se-yo' },
-          { id: 'tr_r4', korean: '안 맵게 해 주세요', meaning: '請做不辣的', homophone: '安 咩給 黑 主塞優', romaji: 'an maep-ge hae ju-se-yo' },
-          { id: 'tr_r5', korean: '맛있어요', meaning: '很好吃！', homophone: '馬西搜優', romaji: 'ma-si-sseo-yo' },
-          { id: 'tr_r6', korean: '계산해 주세요', meaning: '請結帳', homophone: '給三黑 主塞優', romaji: 'gye-san-hae ju-se-yo' }
-        ]
-      },
-      shopping: {
-        label: '🛍️ 購物逛街',
-        desc: '詢價、試穿、刷卡與辦理退稅必備短句。',
-        items: [
-          { id: 'tr_s1', korean: '얼마예요?', meaning: '多少錢？', homophone: '歐馬耶優？', romaji: 'eol-ma-ye-yo?' },
-          { id: 'tr_s2', korean: '깎아 주세요', meaning: '請算便宜一點', homophone: '嘎嘎 主塞優', romaji: 'kka-kka ju-se-yo' },
-          { id: 'tr_s3', korean: '입어 봐도 돼요?', meaning: '可以試穿嗎？', homophone: '伊波 瓜多 推優？', romaji: 'i-beo bwa-do dwae-yo?' },
-          { id: 'tr_s4', korean: '카드 돼요?', meaning: '可以刷卡嗎？', homophone: '卡的 推優？', romaji: 'ka-deu dwae-yo?' },
-          { id: 'tr_s5', korean: '택스 프리 돼요?', meaning: '可以退稅嗎？', homophone: '特克斯 普利 推優？', romaji: 'taek-seu peu-ri dwae-yo?' }
-        ]
-      },
-      transport: {
-        label: '🚇 交通問路',
-        desc: '找廁所、地鐵站以及搭乘計程車指引方向。',
-        items: [
-          { id: 'tr_t1', korean: '화장실 어디예요?', meaning: '洗手間在哪裡？', homophone: '花張西 歐滴耶優？', romaji: 'hwa-jang-sil eo-di-ye-yo?' },
-          { id: 'tr_t2', korean: '지하철역 어디예요?', meaning: '地鐵站在哪裡？', homophone: '基哈秋由 歐滴耶優？', romaji: 'ji-ha-cheol-lyeok eo-di-ye-yo?' },
-          { id: 'tr_t3', korean: '여기 가 주세요', meaning: '請載我到這裡', homophone: '優基 嘎 主塞優', romaji: 'yeo-gi ga ju-se-yo' },
-          { id: 'tr_t4', korean: '여기서 세워 주세요', meaning: '請在這裡停車', homophone: '優基搜 塞窩 主塞優', romaji: 'yeo-gi-seo se-wo ju-se-yo' },
-          { id: 'tr_t5', korean: '직진하세요', meaning: '請直走', homophone: '基金哈塞優', romaji: 'jik-jin-ha-se-yo' }
-        ]
-      },
-      hotel: {
-        label: '🏨 住宿與求助',
-        desc: '飯店辦理入住、寄放行李與緊急請人幫忙。',
-        items: [
-          { id: 'tr_h1', korean: '체크인 부탁합니다', meaning: '我要辦理入住', homophone: '切克印 布塔哈米達', romaji: 'che-keu-in bu-tak-ham-ni-da' },
-          { id: 'tr_h2', korean: '짐 보관해 주세요', meaning: '請幫我寄放行李', homophone: '金 波關黑 主塞優', romaji: 'jim bo-gwan-hae ju-se-yo' },
-          { id: 'tr_h3', korean: '와이파이 비밀번호 뭐예요?', meaning: 'Wi-Fi 密碼是什麼？', homophone: '哇伊帕伊 畢米蹦厚 摸耶優？', romaji: 'wa-i-pa-i bi-mil-beon-ho mwo-ye-yo?' },
-          { id: 'tr_h4', korean: '사진 좀 찍어 주세요', meaning: '請幫我拍張照', homophone: '撒金 宗 基勾 主塞優', romaji: 'sa-jin jom jji-geo ju-se-yo' },
-          { id: 'tr_h5', korean: '도와주세요', meaning: '請幫幫我！', homophone: '多哇主塞優', romaji: 'do-wa-ju-se-yo' }
-        ]
-      }
-    };
-
-    // 韓文音節分解對照表 (初聲 19 / 中聲 21 / 終聲 28)
-    const HANGUL_INITIALS_ROM = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
-    const HANGUL_MEDIALS_ROM = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
-    const HANGUL_FINALS_ROM = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
-
-    // 常用韓文字音直覺台灣諧音對照表
-    const COMMON_SYLLABLE_ZH = {
-      '안': '安', '녕': '妞', '하': '哈', '세': '塞', '요': '優',
-      '감': '康', '사': '撒', '합': '哈', '니': '尼', '다': '達',
-      '고': '勾', '마': '馬', '워': '窩', '죄': '推', '송': '松',
-      '실': '西', '례': '列', '잠': '詹', '시': '西', '만': '曼',
-      '괜': '關', '찮': '洽', '아': '阿', '이': '伊', '거': '勾',
-      '주': '主', '물': '木', '좀': '宗', '맛': '馬', '있': '伊',
-      '어': '歐', '없': '歐', '얼': '歐', '예': '耶', '디': '滴',
-      '화': '花', '장': '張', '지': '基', '하': '哈', '철': '秋',
-      '역': '由', '여': '優', '기': '基', '서': '搜', '가': '嘎',
-      '사': '撒', '랑': '朗', '해': '黑', '보': '波', '싶': '西',
-      '좋': '佐', '한': '韓', '잔': '贊', '두': '杜', '네': '內'
-    };
-
-    // 聲母 + 韻母組合對應台灣中文諧音 (100% 繁體中文音譯，不再殘留韓文或英文字母)
-    const INITIAL_ZH_GROUP = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', 'zero', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
-    const SYLLABLE_MATRIX = {
-      zero: ['阿', '愛', '呀', '耶', '歐', '欸', '唷', '耶', '歐', '哇', '喂', '喂', '優', '烏', '窩', '喂', '威', '優', '額', '威', '伊'],
-      g:    ['嘎', '給', '加', '街', '勾', '給', '揪', '街', '古', '瓜', '乖', '乖', '揪', '古', '郭', '歸', '歸', '糾', '格', '歸', '基'],
-      kk:   ['嘎', '給', '加', '街', '勾', '給', '揪', '街', '古', '瓜', '乖', '乖', '揪', '古', '郭', '歸', '歸', '糾', '格', '歸', '基'],
-      n:    ['那', '內', '娘', '捏', '諾', '內', '妞', '捏', '努', '娜', '內', '內', '紐', '努', '挪', '內', '妮', '紐', '呢', '妮', '尼'],
-      d:    ['達', '得', '爹', '爹', '多', '得', '丟', '爹', '都', '多', '推', '推', '丟', '杜', '多', '推', '追', '丟', '得', '滴', '滴'],
-      tt:   ['達', '得', '爹', '爹', '多', '得', '丟', '爹', '都', '多', '推', '推', '丟', '杜', '多', '推', '追', '丟', '得', '滴', '滴'],
-      r:    ['拉', '雷', '略', '列', '羅', '雷', '略', '列', '魯', '羅', '雷', '雷', '溜', '路', '羅', '雷', '律', '溜', '勒', '利', '利'],
-      m:    ['馬', '咩', '喵', '咩', '摸', '咩', '妙', '咩', '莫', '摩', '咩', '咩', '妙', '木', '摩', '咩', '米', '謬', '麼', '米', '米'],
-      b:    ['巴', '貝', '表', '別', '波', '貝', '表', '別', '布', '把', '貝', '貝', '表', '布', '波', '貝', '比', '標', '勃', '畢', '畢'],
-      pp:   ['巴', '貝', '表', '別', '波', '貝', '表', '別', '布', '把', '貝', '貝', '表', '布', '波', '貝', '比', '標', '勃', '畢', '畢'],
-      s:    ['撒', '塞', '沙', '謝', '搜', '塞', '修', '謝', '蘇', '刷', '帥', '帥', '修', '蘇', '說', '水', '水', '休', '斯', '西', '西'],
-      ss:   ['撒', '塞', '沙', '謝', '搜', '塞', '修', '謝', '蘇', '刷', '帥', '帥', '修', '蘇', '說', '水', '水', '休', '斯', '西', '西'],
-      j:    ['札', '接', '家', '街', '佐', '接', '揪', '街', '祖', '抓', '拽', '拽', '揪', '主', '桌', '追', '追', '糾', '茲', '基', '基'],
-      jj:   ['札', '接', '家', '街', '佐', '接', '揪', '街', '祖', '抓', '拽', '拽', '揪', '主', '桌', '追', '追', '糾', '茲', '基', '基'],
-      ch:   ['洽', '切', '恰', '切', '秋', '切', '丘', '切', '初', '抓', '吹', '吹', '丘', '出', '戳', '吹', '吹', '秋', '次', '奇', '奇'],
-      k:    ['卡', '凱', '恰', '凱', '扣', '凱', '丘', '凱', '庫', '夸', '快', '快', '丘', '庫', '闊', '虧', '虧', '丘', '克', '奇', '奇'],
-      t:    ['塔', '特', '跳', '貼', '托', '特', '跳', '貼', '土', '拖', '推', '推', '跳', '吐', '拖', '推', '推', '跳', '特', '踢', '踢'],
-      p:    ['帕', '佩', '飄', '撇', '波', '佩', '飄', '撇', '普', '怕', '佩', '佩', '飄', '普', '波', '佩', '皮', '飄', '普', '皮', '皮'],
-      h:    ['哈', '黑', '洽', '黑', '厚', '黑', '休', '黑', '呼', '花', '灰', '灰', '休', '呼', '火', '灰', '輝', '休', '赫', '希', '希']
-    };
-
-    // 韻尾鼻音補強 (ㄴ/ㅁ/ㅇ)
-    const FINAL_ZH_SUFFIX = {
-      4: '恩', 5: '恩', 6: '恩',    // ㄴ
-      10: '姆', 16: '姆',           // ㅁ
-      21: '昂'                      // ㅇ
-    };
-
-    // 內建高頻韓中雙向常用詞句庫（供離線或雲端翻譯暫時無法連線時即時備援翻譯）
-    const BUILTIN_BILINGUAL_DICT = [
-      { ko: '사랑해', zh: ['我愛你', '愛你'], homo: '撒朗黑' },
-      { ko: '사랑해요', zh: ['我愛你', '我喜歡你'], homo: '撒朗黑優' },
-      { ko: '보고 싶어요', zh: ['我想你', '好想你'], homo: '波勾 西波優' },
-      { ko: '좋아해요', zh: ['我喜歡你', '喜歡'], homo: '佐阿黑優' },
-      { ko: '안녕하세요', zh: ['你好', '您好'], homo: '安妞哈塞優' },
-      { ko: '감사합니다', zh: ['謝謝', '非常感謝'], homo: '康撒哈米達' },
-      { ko: '고마워요', zh: ['謝謝你', '多謝'], homo: '勾馬窩優' },
-      { ko: '죄송합니다', zh: ['對不起', '不好意思'], homo: '推松哈米達' },
-      { ko: '실례합니다', zh: ['不好意思', '打擾一下', '借過'], homo: '西列哈米達' },
-      { ko: '네', zh: ['是', '好的', '對'], homo: '內' },
-      { ko: '아니요', zh: ['不是', '不用', '沒有'], homo: '阿尼優' },
-      { ko: '잠시만요', zh: ['請稍等', '等一下', '借過一下'], homo: '詹西曼優' },
-      { ko: '괜찮아요', zh: ['沒關係', '不要緊', '可以'], homo: '關洽那優' },
-      { ko: '알겠습니다', zh: ['我知道了', '明白了', '好的'], homo: '阿給斯米達' },
-      { ko: '모르겠어요', zh: ['我不知道', '不清楚'], homo: '摸勒給搜優' },
-      { ko: '한국어 못해요', zh: ['我不會說韓文', '不會韓語'], homo: '韓古勾 摸特優' },
-      { ko: '중국어 할 수 있어요?', zh: ['會說中文嗎？', '有會說中文的人嗎？'], homo: '中古勾 哈 蘇 伊搜優？' },
-      { ko: '영어 할 수 있어요?', zh: ['會說英文嗎？'], homo: '永歐 哈 蘇 伊搜優？' },
-      { ko: '천천히 말해 주세요', zh: ['請說慢一點'], homo: '川川希 馬雷 主塞優' },
-      { ko: '다시 한번 말해 주세요', zh: ['請再說一次'], homo: '達西 韓蹦 馬雷 主塞優' },
-      { ko: '이거 주세요', zh: ['請給我這個', '我要這個'], homo: '伊勾 主塞優' },
-      { ko: '메뉴판 주세요', zh: ['請給我菜單'], homo: '咩紐判 主塞優' },
-      { ko: '아이스 아메리카노 한 잔 주세요', zh: ['請給我一杯冰美式咖啡', '一杯冰美式'], homo: '阿伊斯 阿美利卡諾 韓贊 主塞優' },
-      { ko: '얼음 빼 주세요', zh: ['請幫我去冰', '去冰'], homo: '歐冷 咩 主塞優' },
-      { ko: '물 좀 주세요', zh: ['請給我水', '請給我一點水'], homo: '木 宗 主塞優' },
-      { ko: '맛있어요', zh: ['好吃', '很好吃'], homo: '馬西搜優' },
-      { ko: '잘 먹겠습니다', zh: ['我要開動了'], homo: '札 摸給斯米達' },
-      { ko: '잘 먹었습니다', zh: ['我吃飽了', '謝謝招待'], homo: '札 摸勾斯米達' },
-      { ko: '안 맵게 해 주세요', zh: ['請做不辣的', '不要辣'], homo: '安 咩給 黑 主塞優' },
-      { ko: '덜 맵게 해 주세요', zh: ['請做小辣', '少辣一點'], homo: '多 咩給 黑 主塞優' },
-      { ko: '계산해 주세요', zh: ['請結帳', '買單'], homo: '給三黑 主塞優' },
-      { ko: '포장해 주세요', zh: ['請幫我外帶', '外帶'], homo: '波張黑 主塞優' },
-      { ko: '영수증 주세요', zh: ['請給我收據'], homo: '永蘇增 主塞優' },
-      { ko: '얼마예요?', zh: ['多少錢？', '這個多少錢？'], homo: '歐馬耶優？' },
-      { ko: '너무 비싸요', zh: ['太貴了'], homo: '諾木 畢撒優' },
-      { ko: '깎아 주세요', zh: ['請算便宜一點', '可以便宜一點嗎'], homo: '嘎嘎 主塞優' },
-      { ko: '카드 돼요?', zh: ['可以刷卡嗎？'], homo: '卡的 推優？' },
-      { ko: '현금만 돼요?', zh: ['只能付現金嗎？'], homo: '賢金曼 推優？' },
-      { ko: '봉투 주세요', zh: ['請給我袋子'], homo: '崩吐 主塞優' },
-      { ko: '새 걸로 주세요', zh: ['請給我新的'], homo: '塞 勾羅 主塞優' },
-      { ko: '입어 봐도 돼요?', zh: ['可以試穿嗎？'], homo: '伊波 瓜多 推優？' },
-      { ko: '택스 프리 돼요?', zh: ['可以退稅嗎？'], homo: '特克斯 普利 推優？' },
-      { ko: '화장실 어디예요?', zh: ['廁所在哪裡？', '洗手間在哪裡？'], homo: '花張西 歐滴耶優？' },
-      { ko: '지하철역 어디예요?', zh: ['地鐵站在哪裡？'], homo: '基哈秋由 歐滴耶優？' },
-      { ko: '여기 가 주세요', zh: ['請載我到這裡', '請去這裡'], homo: '優基 嘎 主塞優' },
-      { ko: '여기서 세워 주세요', zh: ['請在這裡停車'], homo: '優基搜 塞窩 主塞優' },
-      { ko: '직진하세요', zh: ['請直走'], homo: '基金哈塞優' },
-      { ko: '왼쪽으로 가세요', zh: ['請往左走', '左轉'], homo: '溫佐格羅 嘎塞優' },
-      { ko: '오른쪽으로 가세요', zh: ['請往右走', '右轉'], homo: '歐冷佐格羅 嘎塞優' },
-      { ko: '사진 좀 찍어 주세요', zh: ['請幫我拍張照', '可以幫我拍照嗎'], homo: '撒金 宗 基勾 主塞優' },
-      { ko: '도와주세요', zh: ['請幫幫我', '救命'], homo: '多哇主塞優' },
-      { ko: '체크인 부탁합니다', zh: ['我要辦理入住', '辦理入住'], homo: '切克印 布塔哈米達' },
-      { ko: '체크아웃 부탁합니다', zh: ['我要辦理退房', '辦理退房'], homo: '切克阿屋 布塔哈米達' },
-      { ko: '짐 보관해 주세요', zh: ['請幫我寄放行李', '寄放行李'], homo: '金 波關黑 主塞優' },
-      { ko: '와이파이 비밀번호 뭐예요?', zh: ['Wi-Fi 密碼是什麼？', '無線網路密碼'], homo: '哇伊帕伊 畢米蹦厚 摸耶優？' },
-      { ko: '오늘 날씨 좋아요', zh: ['今天天氣很好'], homo: '歐呢 那西 佐阿優' },
-      { ko: '행복하세요', zh: ['祝你幸福', '要幸福喔'], homo: '幸波卡塞優' },
-      { ko: '건강하세요', zh: ['祝你健康', '保重身體'], homo: '空康哈塞優' },
-      { ko: '화이팅', zh: ['加油'], homo: '懷挺' },
-      { ko: '대박', zh: ['超讚', '太厲害了', '天啊'], homo: '大發' },
-      { ko: '진짜요?', zh: ['真的嗎？'], homo: '金札優？' },
-      { ko: '배고파요', zh: ['我肚子餓了', '肚子餓'], homo: '培勾帕優' },
-      { ko: '목말라요', zh: ['我口渴了', '口渴'], homo: '摸馬拉優' },
-      { ko: '피곤해요', zh: ['我好累', '好累'], homo: '皮곤黑優' },
-      { ko: '추워요', zh: ['好冷'], homo: '出窩優' },
-      { ko: '더워요', zh: ['好熱'], homo: '多窩優' },
-      { ko: '예뻐요', zh: ['好漂亮', '很美'], homo: '耶波優' },
-      { ko: '귀여워요', zh: ['好可愛', '很可愛'], homo: '歸優窩優' },
-      { ko: '멋있어요', zh: ['好帥', '很酷'], homo: '摸西搜優' },
-      { ko: '김치', zh: ['泡菜'], homo: '金奇' },
-      { ko: '삼겹살', zh: ['五花肉', '烤五花肉'], homo: '三格撒' },
-      { ko: '떡볶이', zh: ['辣炒年糕'], homo: '豆波基' },
-      { ko: '치맥', zh: ['炸雞配啤酒'], homo: '奇麥' },
-      { ko: '소주', zh: ['燒酒'], homo: '燒主' },
-      { ko: '맥주', zh: ['啤酒'], homo: '麥主' },
-      { ko: '커피', zh: ['咖啡'], homo: '咖非' },
-      { ko: '공항', zh: ['機場'], homo: '空航' },
-      { ko: '호텔', zh: ['飯店', '旅館'], homo: '厚特' },
-      { ko: '여권', zh: ['護照'], homo: '優關' },
-      { ko: '지갑', zh: ['錢包'], homo: '基嘎' },
-      { ko: '핸드폰', zh: ['手機'], homo: '韓的彭' },
-      { ko: '약국', zh: ['藥局'], homo: '呀古' },
-      { ko: '병원', zh: ['醫院'], homo: '表關' }
-    ];
-
-    // 離線智慧雙向備援翻譯（精準詞庫匹配 + 旅遊常用句型自動組合）
-    function offlineTranslate(direction, sourceText) {
-      const clean = sourceText.trim().replace(/[？?！!。．.]/g, '');
-      if (!clean) return null;
-
-      if (direction === 'ko2zh') {
-        const auto = convertHangulToRomajiAndHomophone(sourceText.trim());
-        const exact = BUILTIN_BILINGUAL_DICT.find(
-          (item) => item.ko.replace(/[？?！!。．.\s]/g, '') === clean.replace(/\s+/g, '')
-        );
-        if (exact) {
-          return {
-            korean: sourceText.trim(),
-            meaning: exact.zh[0],
-            homophone: exact.homo || auto.homophone,
-            romaji: auto.romaji
-          };
-        }
-        // 常見韓文句尾規則推論
-        let inferredMeaning = '';
-        for (const entry of BUILTIN_BILINGUAL_DICT) {
-          if (clean.includes(entry.ko.replace(/[？?！!。]/g, '')) && entry.ko.length >= 2) {
-            inferredMeaning = entry.zh[0];
-            break;
-          }
-        }
-        if (clean.endsWith('주세요')) {
-          inferredMeaning = inferredMeaning ? `請給我${inferredMeaning}` : '請給我...';
-        } else if (clean.endsWith('어디예요') || clean.endsWith('어디입니까')) {
-          inferredMeaning = inferredMeaning ? `${inferredMeaning}在哪裡？` : '...在哪裡？';
-        } else if (clean.endsWith('얼마예요')) {
-          inferredMeaning = inferredMeaning ? `${inferredMeaning}多少錢？` : '多少錢？';
-        }
-        if (inferredMeaning) {
-          return {
-            korean: sourceText.trim(),
-            meaning: inferredMeaning,
-            homophone: auto.homophone,
-            romaji: auto.romaji
-          };
-        }
-        return null;
-      } else {
-        // 中文 ➔ 韓文
-        const exact = BUILTIN_BILINGUAL_DICT.find((item) =>
-          item.zh.some((z) => z.replace(/[？?！!。．.\s]/g, '') === clean.replace(/\s+/g, ''))
-        );
-        if (exact) {
-          const auto = convertHangulToRomajiAndHomophone(exact.ko);
-          return {
-            korean: exact.ko,
-            meaning: sourceText.trim(),
-            homophone: exact.homo || auto.homophone,
-            romaji: auto.romaji
-          };
-        }
-        // 常見中文旅遊句型組合（請給我X / X在哪裡 / X多少錢）
-        const giveMatch = clean.match(/^(?:請給我|我要|給我)(.+)$/);
-        if (giveMatch) {
-          const objZh = giveMatch[1].trim();
-          const objEntry = BUILTIN_BILINGUAL_DICT.find((item) => item.zh.some((z) => z === objZh));
-          if (objEntry) {
-            const ko = `${objEntry.ko} 주세요`;
-            const auto = convertHangulToRomajiAndHomophone(ko);
-            return {
-              korean: ko,
-              meaning: sourceText.trim(),
-              homophone: `${objEntry.homo} 主塞優`,
-              romaji: auto.romaji
-            };
-          }
-        }
-        const whereMatch = clean.match(/^(.+?)(?:在哪裡|在哪|怎麼走)$/);
-        if (whereMatch) {
-          const placeZh = whereMatch[1].trim();
-          const placeEntry = BUILTIN_BILINGUAL_DICT.find((item) => item.zh.some((z) => z === placeZh));
-          if (placeEntry) {
-            const ko = `${placeEntry.ko} 어디예요?`;
-            const auto = convertHangulToRomajiAndHomophone(ko);
-            return {
-              korean: ko,
-              meaning: sourceText.trim(),
-              homophone: `${placeEntry.homo} 歐滴耶優？`,
-              romaji: auto.romaji
-            };
-          }
-        }
-        return null;
-      }
-    }
-
-    function convertHangulToRomajiAndHomophone(text) {
-      if (!text || !text.trim()) return { romaji: '', homophone: '' };
-      const romajiParts = [];
-      const homoParts = [];
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const code = ch.charCodeAt(0);
-
-        // 完整韓文音節區塊 (가 ~ 힣)
-        if (code >= 0xAC00 && code <= 0xD7A3) {
-          const offset = code - 0xAC00;
-          const initialIdx = Math.floor(offset / 588);
-          const medialIdx = Math.floor((offset % 588) / 28);
-          const finalIdx = offset % 28;
-
-          const rom = HANGUL_INITIALS_ROM[initialIdx] + HANGUL_MEDIALS_ROM[medialIdx] + HANGUL_FINALS_ROM[finalIdx];
-          romajiParts.push(rom);
-
-          if (COMMON_SYLLABLE_ZH[ch]) {
-            homoParts.push(COMMON_SYLLABLE_ZH[ch]);
-          } else {
-            const initKey = INITIAL_ZH_GROUP[initialIdx];
-            let baseZh = SYLLABLE_MATRIX[initKey]?.[medialIdx] || '';
-            // 若對應表仍為韓文音節則退回純母音諧音
-            if (!baseZh || (baseZh.charCodeAt(0) >= 0xAC00 && baseZh.charCodeAt(0) <= 0xD7A3)) {
-              baseZh = SYLLABLE_MATRIX.zero[medialIdx] || '';
-            }
-            const tail = FINAL_ZH_SUFFIX[finalIdx] || '';
-            homoParts.push(baseZh + tail);
-          }
-        } else if (ch === ' ') {
-          romajiParts.push(' ');
-          homoParts.push(' ');
-        } else {
-          romajiParts.push(ch);
-          homoParts.push(ch);
-        }
-      }
-
-      // 整理連字號與多餘空白
-      const romaji = romajiParts
-        .join('-')
-        .replace(/-\s+-/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-      const homophone = homoParts
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-      return { romaji, homophone };
-    }
-
-    // 攤平 40 音為線性陣列
     const ALL_40_ITEMS = [];
     Object.keys(KOREAN_40_DATA).forEach((catKey) => {
-      KOREAN_40_DATA[catKey].items.forEach((item) => {
+      const cat = KOREAN_40_DATA[catKey];
+      const shortLabel = cat.label.replace(/\s*\(\d+\)/, '');
+      cat.items.forEach((item) => {
         ALL_40_ITEMS.push({
           ...item,
           categoryKey: catKey,
-          categoryLabel: KOREAN_40_DATA[catKey].shortLabel,
+          categoryLabel: shortLabel,
           globalIndex: ALL_40_ITEMS.length
         });
       });
@@ -1043,129 +698,386 @@
 
     /**
      * =========================================================================
-     * 3. 應用程式狀態管理 (含自訂字庫與自訂諧音覆寫)
+     * 2. 旅行常用單字與句子資料庫 (五大情境)
      * =========================================================================
      */
-    const STORAGE_KEY_40 = 'korean40_mastered_v1';
-    const STORAGE_KEY_TRAVEL = 'korean_travel_mastered_v1';
-    const STORAGE_KEY_CUSTOM_WORDS = 'korean_custom_words_v1';
-    const STORAGE_KEY_HOMOPHONE_OVERRIDES = 'korean_homophone_overrides_v1';
-
-    const state = {
-      appMode: '40',                // '40' | 'travel'
-      // 40 音狀態
-      active40Tab: 'basicVowels',
-      current40Index: 0,
-      mastered40Set: new Set(),
-      // 旅行與自訂字句狀態
-      activeTravelTab: 'custom',    // 預設可切換 'custom' | 'greetings' | ...
-      currentTravelIndex: 0,
-      travelPracticeMode: 'single', // 'single' (逐字大格) | 'full' (整詞橫排)
-      travelCharIndex: 0,
-      masteredTravelSet: new Set(),
-      customItems: [],              // 使用者新增的自訂字句陣列
-      homophoneOverrides: {},       // { itemId: '使用者修改後的諧音' }
-      // Modal 編輯狀態
-      modalDirection: 'ko2zh',      // 'ko2zh' | 'zh2ko'
-      editingCustomId: null,        // null 代表新增，否則為正在編輯的自訂項目 ID
-      // 語音與防誤觸鎖定
-      speechRate: 0.95,
-      isScreenLocked: false,
-      // 畫布狀態
-      showTrace: true,
-      traceOpacity: 0.18,
-      gridStyle: 'mi',              // 'mi' | 'tian' | 'none'
-      brushColor: '#1E293B',
-      brushSize: 10,
-      isDrawing: false,
-      strokes: [],
-      currentStroke: null,
+    const TRAVEL_DATA = {
+      greetings: {
+        label: '👋 基本問候',
+        desc: '韓國旅遊最常用的打招呼、感謝與禮貌溝通句型。',
+        items: [
+          { id: 'tr_g1', korean: '안녕하세요', meaning: '你好', homophone: '安妞哈塞優', romaji: 'an-nyeong-ha-se-yo' },
+          { id: 'tr_g2', korean: '감사합니다', meaning: '謝謝', homophone: '康撒哈米達', romaji: 'gam-sa-ham-ni-da' },
+          { id: 'tr_g3', korean: '죄송합니다', meaning: '不好意思／對不起', homophone: '吹松哈米達', romaji: 'joe-song-ham-ni-da' },
+          { id: 'tr_g4', korean: '잠시만요', meaning: '請稍等一下／借過', homophone: '強西曼優', romaji: 'jam-si-man-yo' },
+          { id: 'tr_g5', korean: '괜찮아요', meaning: '沒關係／不用了', homophone: '坤洽那優', romaji: 'gwaen-cha-na-yo' },
+          { id: 'tr_g6', korean: '네 / 아니요', meaning: '是的／不是', homophone: '內 / 阿尼優', romaji: 'ne / a-ni-yo' }
+        ]
+      },
+      dining: {
+        label: '🍜 餐廳點餐',
+        desc: '餐廳入座、點餐、加點小菜與結帳必備實用韓語。',
+        items: [
+          { id: 'tr_d1', korean: '이거 주세요', meaning: '請給我這個', homophone: '伊勾 主塞優', romaji: 'i-geo ju-se-yo' },
+          { id: 'tr_d2', korean: '메뉴판 주세요', meaning: '請給我菜單', homophone: '美紐判 主塞優', romaji: 'me-nyu-pan ju-se-yo' },
+          { id: 'tr_d3', korean: '물 좀 주세요', meaning: '請給我一點水', homophone: '木 宗 主塞優', romaji: 'mul jom ju-se-yo' },
+          { id: 'tr_d4', korean: '맛있어요', meaning: '很好吃', homophone: '馬西搜優', romaji: 'ma-si-sseo-yo' },
+          { id: 'tr_d5', korean: '덜 맵게 해주세요', meaning: '請幫我做微辣（不要太辣）', homophone: '偷 妹給 黑主塞優', romaji: 'deol maep-ge hae-ju-se-yo' },
+          { id: 'tr_d6', korean: '계산해 주세요', meaning: '請幫我結帳', homophone: '給三黑 主塞優', romaji: 'gye-san-hae ju-se-yo' }
+        ]
+      },
+      shopping: {
+        label: '🛍️ 購物逛街',
+        desc: '美妝服飾血拼、詢問價格、新貨與退稅常用語。',
+        items: [
+          { id: 'tr_s1', korean: '얼마예요?', meaning: '多少錢？', homophone: '歐媽耶優', romaji: 'eol-ma-ye-yo' },
+          { id: 'tr_s2', korean: '새 걸로 주세요', meaning: '請給我新的', homophone: '塞 勾樓 主塞優', romaji: 'sae geol-lo ju-se-yo' },
+          { id: 'tr_s3', korean: '깎아 주세요', meaning: '請算便宜一點', homophone: '嘎嘎 主塞優', romaji: 'kka-kka ju-se-yo' },
+          { id: 'tr_s4', korean: '카드 돼요?', meaning: '可以刷卡嗎？', homophone: '卡得 推優', romaji: 'ka-deu dwae-yo' },
+          { id: 'tr_s5', korean: '텍스 프리 돼요?', meaning: '可以退稅嗎？', homophone: '特斯 普利 推優', romaji: 'tek-seu peu-ri dwae-yo' },
+          { id: 'tr_s6', korean: '봉투 필요해요', meaning: '我需要購物袋', homophone: '澎兔 皮溜黑優', romaji: 'bong-tu pi-ryo-hae-yo' }
+        ]
+      },
+      transport: {
+        label: '🚇 交通問路',
+        desc: '搭乘地鐵、計程車與尋找地點的實用韓文。',
+        items: [
+          { id: 'tr_t1', korean: '화장실 어디예요?', meaning: '洗手間在哪裡？', homophone: '花妝室 歐滴耶優', romaji: 'hwa-jang-sil eo-di-ye-yo' },
+          { id: 'tr_t2', korean: '지하철역 어디예요?', meaning: '地鐵站在哪裡？', homophone: '基哈秋優 歐滴耶優', romaji: 'ji-ha-cheol-lyeok eo-di-ye-yo' },
+          { id: 'tr_t3', korean: '여기 세워 주세요', meaning: '請在這裡停車', homophone: '優기 塞窩 主塞優', romaji: 'yeo-gi se-wo ju-se-yo' },
+          { id: 'tr_t4', korean: '여기 가 주세요', meaning: '請載我去這裡', homophone: '優기 卡 主塞優', romaji: 'yeo-gi ga ju-se-yo' },
+          { id: 'tr_t5', korean: '얼마나 걸려요?', meaning: '大概要花多久時間？', homophone: '歐媽那 勾溜優', romaji: 'eol-ma-na geol-lyeo-yo' }
+        ]
+      },
+      hotel: {
+        label: '🏨 住宿求助',
+        desc: '飯店辦理入住、寄放行李與緊急溝通實用句。',
+        items: [
+          { id: 'tr_h1', korean: '체크인 해주세요', meaning: '請幫我辦理入住', homophone: '切克因 黑主塞優', romaji: 'che-keu-in hae-ju-se-yo' },
+          { id: 'tr_h2', korean: '짐 맡길 수 있어요?', meaning: '可以寄放行李嗎？', homophone: '金 馬給 蘇 伊搜優', romaji: 'jim mat-gil su i-sseo-yo' },
+          { id: 'tr_h3', korean: '와이파이 비밀번호 뭐예요?', meaning: 'Wi-Fi 密碼是什麼？', homophone: '哇伊帕伊 皮密噴吼 摸耶優', romaji: 'wa-i-pa-i bi-mil-beon-ho mwo-ye-yo' },
+          { id: 'tr_h4', korean: '사진 좀 찍어 주세요', meaning: '請幫我拍張照', homophone: '撒金 宗 基勾 主塞優', romaji: 'sa-jin jom jji-geo ju-se-yo' }
+        ]
+      }
     };
 
-    // 動態組合所有旅行與自訂詞句清單 (自訂字庫排在最前面)
+    function extractHangulChars(text) {
+      if (!text) return [];
+      const matches = String(text).match(/[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/g);
+      return matches || [];
+    }
+
     function getAllTravelAndCustomItems() {
       const list = [];
+
+      // 1. 使用者自訂字庫置頂
       state.customItems.forEach((item) => {
-        const hangulChars = (item.korean.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []);
         list.push({
           ...item,
-          isCustom: true,
-          hangulChars,
           categoryKey: 'custom',
           categoryLabel: '⭐ 我的自訂字庫',
+          isCustom: true,
+          hangulChars: extractHangulChars(item.korean),
           globalIndex: list.length
         });
       });
 
+      // 2. 內建五大旅行情境字庫
       Object.keys(TRAVEL_DATA).forEach((catKey) => {
-        TRAVEL_DATA[catKey].items.forEach((item) => {
-          const hangulChars = (item.korean.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []);
-          const finalHomophone = state.homophoneOverrides[item.id] ?? item.homophone;
+        const cat = TRAVEL_DATA[catKey];
+        cat.items.forEach((item) => {
+          const overriddenHomophone = Object.prototype.hasOwnProperty.call(state.homophoneOverrides, item.id)
+            ? state.homophoneOverrides[item.id]
+            : item.homophone;
           list.push({
             ...item,
-            homophone: finalHomophone,
-            isCustom: false,
-            hangulChars,
+            homophone: overriddenHomophone,
             categoryKey: catKey,
-            categoryLabel: TRAVEL_DATA[catKey].label,
+            categoryLabel: cat.label,
+            isCustom: false,
+            hangulChars: extractHangulChars(item.korean),
             globalIndex: list.length
           });
         });
       });
+
       return list;
     }
 
-    function loadProgress() {
-      try {
-        const s40 = localStorage.getItem(STORAGE_KEY_40);
-        if (s40) state.mastered40Set = new Set(JSON.parse(s40));
+    /**
+     * =========================================================================
+     * 3. 韓文音節自動拆解轉台灣中文諧音與羅馬拼音引擎 + 離線雙向翻譯詞庫
+     * =========================================================================
+     */
+    const INITIAL_ROMAJI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+    const MEDIAL_ROMAJI = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+    const FINAL_ROMAJI = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
 
-        const sTravel = localStorage.getItem(STORAGE_KEY_TRAVEL);
-        if (sTravel) state.masteredTravelSet = new Set(JSON.parse(sTravel));
+    // 19 個初聲 x 21 個中聲 對應台灣中文諧音表（純繁體中文音譯）
+    const ZH_SYLLABLE_TABLE = [
+      // ㄱ (g/k)
+      ['卡', '給', '咖', '걔', '勾', '給', '溝', '계', '勾', '瓜', '乖', '歸', '優', '古', '鍋', '歸', '歸', '揪', '科', '規', '基'],
+      // ㄲ (kk)
+      ['嘎', '給', '咖', '걔', '勾', '給', '溝', '계', '勾', '瓜', '乖', '歸', '優', '古', '鍋', '歸', '歸', '揪', '克', '規', '基'],
+      // ㄴ (n)
+      ['那', '內', '娘', '냬', '諾', '內', '妞', '捏', '諾', '놔', '놰', '뇌', '紐', '努', '挪', '눼', '뉘', '紐', '呢', '늬', '尼'],
+      // ㄷ (d/t)
+      ['達', '得', '댜', '댸', '兜', '得', '丟', '뎨', '都', '돠', '돼', '되', '듀', '杜', '둬', '뒈', '뒤', '듀', '得', '듸', '滴'],
+      // ㄸ (tt)
+      ['搭', '得', '땨', '떄', '兜', '得', '丟', '뗴', '都', '똬', '뙈', '뙤', '뜌', '杜', '뚸', '뛔', '뛰', '뜌', '得', '띄', '滴'],
+      // ㄹ (r/l)
+      ['拉', '雷', '랴', '럐', '羅', '雷', '溜', '례', '羅', '롸', '뢔', '뢰', '溜', '路', '囉', '뤠', '뤼', '溜', '勒', '릐', '利'],
+      // ㅁ (m)
+      ['馬', '美', '먀', '먜', '摸', '美', '妙', '몌', '摸', '뫄', '뫠', '뫼', '妙', '木', '摸', '뭬', '뮈', '妙', '麼', '믜', '米'],
+      // ㅂ (b/p)
+      ['巴', '貝', '뱌', '뱨', '波', '貝', '표', '볘', '波', '봐', '봬', '뵈', '표', '布', '波', '붸', '뷔', '퓨', '普', '븨', '比'],
+      // ㅃ (pp)
+      ['爸', '貝', '뺘', '뺴', '波', '貝', '뾰', '뼤', '波', '뽜', '뽸', '뾔', '뾰', '布', '뿨', '쀄', '쀠', '쀼', '普', '쁴', '逼'],
+      // ㅅ (s)
+      ['撒', '塞', '샤', '섀', '搜', '塞', '修', '셰', '搜', '솨', '쇄', '쇠', '修', '蘇', '搜', '쉐', '쉬', '修', '斯', '씌', '西'],
+      // ㅆ (ss)
+      ['薩', '塞', '쌰', '썌', '搜', '塞', '쓔', '쎼', '搜', '쏴', '쐐', '쐬', '쓔', '蘇', '쒀', '쒜', '쒸', '쓔', '斯', '씝', '西'],
+      // ㅇ (零聲母)
+      ['阿', '愛', '呀', '얘', '歐', '耶', '優', '耶', '喔', '哇', '歪', '喂', '優', '屋', '窩', '威', '威', '優', '呃', '依', '伊'],
+      // ㅈ (j/ch)
+      ['札', '接', '쟈', '쟤', '周', '接', '就', '제', '周', '좌', '좨', '죄', '就', '主', '週', '줴', '쥐', '就', '茲', '즤', '基'],
+      // ㅉ (jj)
+      ['炸', '接', '쨔', '쨰', '周', '接', '쮸', '쪠', '周', '쫘', '쫴', '쬐', '쮸', '主', '쭤', '쮀', '쥐', '쮸', '茲', '쯰', '基'],
+      // ㅊ (ch)
+      ['洽', '切', '恰', '챼', '秋', '切', '秋', '체', '秋', '촤', '쵀', '최', '秋', '初', '秋', '췌', '취', '秋', '次', '츼', '七'],
+      // ㅋ (k)
+      ['卡', '凱', '캬', '컈', '科', '凱', '큐', '케', '科', '콰', '쾌', '쾨', '큐', '庫', '闊', '퀘', '퀴', '큐', '克', '킈', '基'],
+      // ㅌ (t)
+      ['塔', '泰', '탸', '턔', '托', '泰', '튜', '테', '托', '톼', '퇘', '퇴', '튜', '兔', '拖', '퉤', '튀', '튜', '特', '틔', '踢'],
+      // ㅍ (p)
+      ['帕', '佩', '퍄', '퍠', '波', '佩', '표', '폐', '波', '퐈', '퐤', '푀', '표', '普', '波', '풰', '퓌', '퓨', '普', '픠', '皮'],
+      // ㅎ (h)
+      ['哈', '黑', '햐', '햬', '吼', '黑', '休', '혜', '吼', '화', '홰', '회', '休', '呼', '豁', '훼', '휘', '休', '喝', '희', '希']
+    ];
 
-        const sCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_WORDS);
-        if (sCustom) {
-          const parsed = JSON.parse(sCustom);
-          if (Array.isArray(parsed)) state.customItems = parsed;
-        }
-
-        const sOverrides = localStorage.getItem(STORAGE_KEY_HOMOPHONE_OVERRIDES);
-        if (sOverrides) {
-          const parsed = JSON.parse(sOverrides);
-          if (parsed && typeof parsed === 'object') state.homophoneOverrides = parsed;
-        }
-
-        // 若尚未建立自訂字句，預設先進入「基本問候」分類；若有自訂字句則進入「我的自訂字庫」
-        state.activeTravelTab = state.customItems.length > 0 ? 'custom' : 'greetings';
-      } catch (err) {
-        console.warn('無法讀取本地學習進度:', err);
-      }
+    // 將殘留冷門韓文音節替換為通用台灣音譯字，確保 100% 純繁體中文輸出
+    function sanitizeZhHomophoneChar(zhChar, initialIdx, medialIdx) {
+      if (!/[\uAC00-\uD7A3]/.test(zhChar)) return zhChar;
+      const fallbackMedial = ['阿', '愛', '呀', '呀', '歐', '耶', '優', '耶', '喔', '哇', '歪', '喂', '優', '屋', '窩', '威', '威', '優', '呃', '依', '伊'];
+      return fallbackMedial[medialIdx] || '阿';
     }
 
-    function saveProgress() {
-      try {
-        localStorage.setItem(STORAGE_KEY_40, JSON.stringify([...state.mastered40Set]));
-        localStorage.setItem(STORAGE_KEY_TRAVEL, JSON.stringify([...state.masteredTravelSet]));
-        localStorage.setItem(STORAGE_KEY_CUSTOM_WORDS, JSON.stringify(state.customItems));
-        localStorage.setItem(STORAGE_KEY_HOMOPHONE_OVERRIDES, JSON.stringify(state.homophoneOverrides));
-      } catch (err) {
-        console.warn('無法儲存本地學習進度:', err);
+    const COMMON_PHRASE_HOMOPHONES = [
+      ['안녕하세요', '安妞哈塞優'],
+      ['감사합니다', '康撒哈米達'],
+      ['죄송합니다', '吹松哈米達'],
+      ['잠시만요', '強西曼優'],
+      ['괜찮아요', '坤洽那優'],
+      ['주세요', '主塞優'],
+      ['어디예요', '歐滴耶優'],
+      ['얼마예요', '歐媽耶優'],
+      ['맛있어요', '馬西搜優'],
+      ['있습니다', '伊思米達'],
+      ['없습니다', '歐思米達'],
+      ['화장실', '花妝室'],
+      ['아이스', '阿以斯'],
+      ['아메리카노', '阿美利卡諾'],
+      ['사랑해요', '撒朗黑優'],
+      ['고마워요', '勾馬窩優'],
+      ['미안해요', '米安黑優']
+    ];
+
+    function convertHangulToRomajiAndHomophone(text) {
+      if (!text || !text.trim()) {
+        return { romaji: '', homophone: '' };
+      }
+
+      const raw = text.trim();
+      const romajiParts = [];
+      const zhParts = [];
+
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        const code = ch.charCodeAt(0);
+
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          const offset = code - 0xAC00;
+          const initialIdx = Math.floor(offset / 588);
+          const medialIdx = Math.floor((offset % 588) / 28);
+          const finalIdx = offset % 28;
+
+          const r = INITIAL_ROMAJI[initialIdx] + MEDIAL_ROMAJI[medialIdx] + FINAL_ROMAJI[finalIdx];
+          romajiParts.push(r);
+
+          const rawZh = ZH_SYLLABLE_TABLE[initialIdx]?.[medialIdx] || '阿';
+          let zh = sanitizeZhHomophoneChar(rawZh, initialIdx, medialIdx);
+          if (finalIdx === 4 || finalIdx === 21) {
+            // 收尾音 ㄴ / ㅇ 加上鼻音提示感
+            if (zh === '阿') zh = '安';
+            else if (zh === '伊') zh = '因';
+            else if (zh === '歐') zh = '恩';
+          } else if (finalIdx === 16) {
+            // 收尾音 ㅁ
+            if (zh === '阿') zh = '安';
+            else if (zh === '伊') zh = '音';
+          }
+          zhParts.push(zh);
+        } else if (/\s/.test(ch)) {
+          romajiParts.push(' ');
+          zhParts.push(' ');
+        } else if (!/[?!.,~]/.test(ch)) {
+          romajiParts.push(ch);
+          zhParts.push(ch);
+        }
+      }
+
+      let homophone = zhParts.join('').replace(/\s+/g, ' ').trim();
+      COMMON_PHRASE_HOMOPHONES.forEach(([koKey, zhVal]) => {
+        if (raw.includes(koKey)) {
+          const autoKey = convertSinglePhraseAutoOnly(koKey);
+          if (autoKey && homophone.includes(autoKey)) {
+            homophone = homophone.replace(autoKey, zhVal);
+          }
+        }
+      });
+
+      const romaji = romajiParts
+        .join('-')
+        .replace(/- -/g, ' ')
+        .replace(/^-|-$/g, '')
+        .trim();
+
+      return { romaji, homophone };
+    }
+
+    function convertSinglePhraseAutoOnly(koWord) {
+      const chars = [];
+      for (let i = 0; i < koWord.length; i++) {
+        const code = koWord.charCodeAt(i);
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          const offset = code - 0xAC00;
+          const initialIdx = Math.floor(offset / 588);
+          const medialIdx = Math.floor((offset % 588) / 28);
+          const rawZh = ZH_SYLLABLE_TABLE[initialIdx]?.[medialIdx] || '阿';
+          chars.push(sanitizeZhHomophoneChar(rawZh, initialIdx, medialIdx));
+        }
+      }
+      return chars.join('');
+    }
+
+    // 內建離線雙向常用詞庫與旅遊句型引擎
+    const OFFLINE_BILINGUAL_DICT = [
+      { korean: '아이스 아메리카노 한 잔 주세요', meaning: '請給我一杯冰美式咖啡', homophone: '阿以斯 阿美利卡諾 韓 占 主塞優', romaji: 'a-i-seu a-me-ri-ka-no han jan ju-se-yo' },
+      { korean: '얼음 빼주세요', meaning: '請幫我去冰', homophone: '歐冷 貝主塞優', romaji: 'eo-reum ppae-ju-se-yo' },
+      { korean: '얼음 적게 주세요', meaning: '請幫我少冰', homophone: '歐冷 揪給 主塞優', romaji: 'eo-reum jeok-ge ju-se-yo' },
+      { korean: '따뜻한 걸로 주세요', meaning: '請給我熱的', homophone: '搭得漢 勾樓 主塞優', romaji: 'tta-tteu-tan geol-lo ju-se-yo' },
+      { korean: '포장해 주세요', meaning: '請幫我外帶', homophone: '波妝黑 主塞優', romaji: 'po-jang-hae ju-se-yo' },
+      { korean: '여기서 먹을게요', meaning: '我要內用', homophone: '優기搜 摸哥給優', romaji: 'yeo-gi-seo meo-geul-ge-yo' },
+      { korean: '사랑해요', meaning: '我愛你', homophone: '撒朗黑優', romaji: 'sa-rang-hae-yo' },
+      { korean: '보고 싶어요', meaning: '我想你', homophone: '波勾 西波優', romaji: 'bo-go si-peo-yo' },
+      { korean: '고마워요', meaning: '謝謝你', homophone: '勾馬窩優', romaji: 'go-ma-wo-yo' },
+      { korean: '미안해요', meaning: '對不起', homophone: '米安黑優', romaji: 'mi-an-hae-yo' },
+      { korean: '커피', meaning: '咖啡', homophone: '科皮', romaji: 'keo-pi' },
+      { korean: '맥주', meaning: '啤酒', homophone: '妹主', romaji: 'maek-ju' },
+      { korean: '소주', meaning: '燒酒', homophone: '搜主', romaji: 'so-ju' },
+      { korean: '김치', meaning: '泡菜', homophone: '金七', romaji: 'gim-chi' },
+      { korean: '떡볶이', meaning: '辣炒年糕', homophone: '兜波基', romaji: 'tteok-bok-kki' },
+      { korean: '삼겹살', meaning: '烤五花肉', homophone: '三給薩', romaji: 'sam-gyeop-sal' },
+      { korean: '치킨', meaning: '炸雞', homophone: '七金', romaji: 'chi-kin' },
+      { korean: '비빔밥', meaning: '拌飯', homophone: '比彬巴', romaji: 'bi-bim-bap' },
+      { korean: '화장실', meaning: '洗手間', homophone: '花妝室', romaji: 'hwa-jang-sil' },
+      { korean: '지하철', meaning: '地鐵', homophone: '基哈秋', romaji: 'ji-ha-cheol' },
+      { korean: '공항', meaning: '機場', homophone: '空航', romaji: 'gong-hang' },
+      { korean: '호텔', meaning: '飯店', homophone: '吼特', romaji: 'ho-tel' }
+    ];
+
+    function offlineTranslate(direction, sourceText) {
+      const clean = sourceText.trim().replace(/[？?！!。．]/g, '');
+      const allBuiltin = [];
+      Object.values(TRAVEL_DATA).forEach((cat) => allBuiltin.push(...cat.items));
+      const pool = [...OFFLINE_BILINGUAL_DICT, ...allBuiltin];
+
+      if (direction === 'ko2zh') {
+        const hit = pool.find((it) => it.korean.replace(/[？?！!。．]/g, '') === clean);
+        if (hit) return { ...hit };
+
+        // 常見韓文句尾規則拆解
+        if (clean.endsWith('주세요')) {
+          const stem = clean.replace(/주세요$/, '').trim();
+          const stemHit = pool.find((it) => it.korean === stem);
+          const auto = convertHangulToRomajiAndHomophone(sourceText);
+          return {
+            korean: sourceText,
+            meaning: stemHit ? `請給我${stemHit.meaning}` : `請給我（${stem || '這個'}）`,
+            homophone: auto.homophone,
+            romaji: auto.romaji
+          };
+        }
+        return null;
+      } else {
+        const hit = pool.find((it) => it.meaning.replace(/[？?！!。．]/g, '') === clean);
+        if (hit) return { ...hit };
+
+        // 常見中文旅遊句型組合：「請給我...」 / 「...在哪裡」
+        const giveMatch = clean.match(/^(?:請問)?(?:請給我|我要|想要)(.+)$/);
+        if (giveMatch) {
+          const objZh = giveMatch[1].trim();
+          const objHit = pool.find((it) => it.meaning === objZh);
+          if (objHit) {
+            const ko = `${objHit.korean} 주세요`;
+            const auto = convertHangulToRomajiAndHomophone(ko);
+            return { korean: ko, meaning: sourceText, homophone: auto.homophone, romaji: auto.romaji };
+          }
+        }
+
+        const whereMatch = clean.match(/^(?:請問)?(.+?)(?:在哪裡|在哪)$/);
+        if (whereMatch) {
+          const placeZh = whereMatch[1].trim();
+          const placeHit = pool.find((it) => it.meaning === placeZh);
+          if (placeHit) {
+            const ko = `${placeHit.korean} 어디예요?`;
+            const auto = convertHangulToRomajiAndHomophone(ko);
+            return { korean: ko, meaning: sourceText, homophone: auto.homophone, romaji: auto.romaji };
+          }
+        }
+        return null;
       }
     }
 
     /**
      * =========================================================================
-     * 4. DOM 元素參照
+     * 4. 應用程式狀態、DOM 參照與本地進度存檔
      * =========================================================================
      */
+    const STORAGE_KEY = 'korean_40_travel_handwriting_v3';
+
+    const state = {
+      appMode: '40',
+      active40Tab: 'basic_vowels',
+      activeTravelTab: 'greetings',
+      current40Index: 0,
+      currentTravelIndex: 0,
+      travelPracticeMode: 'single',
+      travelCharIndex: 0,
+      mastered40Set: new Set(),
+      masteredTravelSet: new Set(),
+      customItems: [],
+      homophoneOverrides: {},
+      speechRate: 0.95,
+      showTrace: true,
+      traceOpacity: 0.18,
+      gridStyle: 'mi',
+      brushColor: '#1E293B',
+      brushSize: 10,
+      isDrawing: false,
+      strokes: [],
+      currentStroke: null,
+      isScreenLocked: false,
+      modalDirection: 'ko2zh',
+      editingCustomId: null
+    };
+
     const els = {
-      // 頂部進度與主模式切換
       progressLabel: document.getElementById('progressLabel'),
       progressText: document.getElementById('progressText'),
       progressBar: document.getElementById('progressBar'),
       modeBtn40: document.getElementById('modeBtn40'),
       modeBtnTravel: document.getElementById('modeBtnTravel'),
-      // 左側清單與自訂工具列
       customToolbar: document.getElementById('customToolbar'),
       openAddModalBtn: document.getElementById('openAddModalBtn'),
       exportCustomBtn: document.getElementById('exportCustomBtn'),
@@ -1174,7 +1086,6 @@
       subTabContainer: document.getElementById('subTabContainer'),
       categoryDesc: document.getElementById('categoryDesc'),
       itemListContainer: document.getElementById('itemListContainer'),
-      // 40 音詳情
       detail40View: document.getElementById('detail40View'),
       displayChar: document.getElementById('displayChar'),
       displayCategoryBadge: document.getElementById('displayCategoryBadge'),
@@ -1182,13 +1093,12 @@
       displayMasteredBadge: document.getElementById('displayMasteredBadge'),
       displayRomaji: document.getElementById('displayRomaji'),
       displayZhHint: document.getElementById('displayZhHint'),
+      speak40Btn: document.getElementById('speak40Btn'),
       displayStrokeOrder: document.getElementById('displayStrokeOrder'),
       displayExampleWord: document.getElementById('displayExampleWord'),
       displayExampleRomaji: document.getElementById('displayExampleRomaji'),
       displayExampleMeaning: document.getElementById('displayExampleMeaning'),
-      speak40Btn: document.getElementById('speak40Btn'),
       speakExampleBtn: document.getElementById('speakExampleBtn'),
-      // 旅行與自訂詳情
       detailTravelView: document.getElementById('detailTravelView'),
       travelCategoryBadge: document.getElementById('travelCategoryBadge'),
       travelMasteredBadge: document.getElementById('travelMasteredBadge'),
@@ -1209,40 +1119,33 @@
       viewSingleBtn: document.getElementById('viewSingleBtn'),
       viewFullBtn: document.getElementById('viewFullBtn'),
       travelCharPickerWrap: document.getElementById('travelCharPickerWrap'),
-      travelCharBlocks: document.getElementById('travelCharBlocks'),
       speakSingleCharBtn: document.getElementById('speakSingleCharBtn'),
-      travelCharNav: document.getElementById('travelCharNav'),
-      prevCharBtn: document.getElementById('prevCharBtn'),
-      nextCharBtn: document.getElementById('nextCharBtn'),
-      charStepIndicator: document.getElementById('charStepIndicator'),
-      // 語速按鈕
-      speedBtns: document.querySelectorAll('.speed-btn'),
-      // 畫布與工具列
-      canvasWrapper: document.getElementById('canvasWrapper'),
-      canvas: document.getElementById('writingCanvas'),
+      travelCharBlocks: document.getElementById('travelCharBlocks'),
       lockScreenBtn: document.getElementById('lockScreenBtn'),
       lockIcon: document.getElementById('lockIcon'),
       lockText: document.getElementById('lockText'),
-      floatingUnlockBtn: document.getElementById('floatingUnlockBtn'),
       toggleTrace: document.getElementById('toggleTrace'),
       traceOpacity: document.getElementById('traceOpacity'),
       traceOpacityVal: document.getElementById('traceOpacityVal'),
       gridStyleSelect: document.getElementById('gridStyleSelect'),
+      canvasWrapper: document.getElementById('canvasWrapper'),
+      canvas: document.getElementById('writingCanvas'),
+      travelCharNav: document.getElementById('travelCharNav'),
+      prevCharBtn: document.getElementById('prevCharBtn'),
+      charStepIndicator: document.getElementById('charStepIndicator'),
+      nextCharBtn: document.getElementById('nextCharBtn'),
       colorBtns: document.querySelectorAll('.color-btn'),
       brushSize: document.getElementById('brushSize'),
       brushSizeVal: document.getElementById('brushSizeVal'),
       undoBtn: document.getElementById('undoBtn'),
       clearBtn: document.getElementById('clearBtn'),
-      // 底部導覽
       prevItemBtn: document.getElementById('prevItemBtn'),
-      nextItemBtn: document.getElementById('nextItemBtn'),
       masterBtn: document.getElementById('masterBtn'),
-      toastContainer: document.getElementById('toastContainer'),
-      // 新增/編輯自訂字句 Modal
+      nextItemBtn: document.getElementById('nextItemBtn'),
+      floatingUnlockBtn: document.getElementById('floatingUnlockBtn'),
       customWordModal: document.getElementById('customWordModal'),
       modalTitle: document.getElementById('modalTitle'),
       closeModalBtn: document.getElementById('closeModalBtn'),
-      cancelModalBtn: document.getElementById('cancelModalBtn'),
       directionTabs: document.getElementById('directionTabs'),
       dirKoToZhBtn: document.getElementById('dirKoToZhBtn'),
       dirZhToKoBtn: document.getElementById('dirZhToKoBtn'),
@@ -1259,26 +1162,65 @@
       modalKoreanResultInput: document.getElementById('modalKoreanResultInput'),
       previewModalKoResultBtn: document.getElementById('previewModalKoResultBtn'),
       modalMeaningInput: document.getElementById('modalMeaningInput'),
-      modalHomophoneInput: document.getElementById('modalHomophoneInput'),
       regenAutoHomophoneBtn: document.getElementById('regenAutoHomophoneBtn'),
+      modalHomophoneInput: document.getElementById('modalHomophoneInput'),
       modalRomajiInput: document.getElementById('modalRomajiInput'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
       saveCustomWordBtn: document.getElementById('saveCustomWordBtn'),
-      // 確認刪除 Modal
       confirmModal: document.getElementById('confirmModal'),
       confirmMessage: document.getElementById('confirmMessage'),
       confirmCancelBtn: document.getElementById('confirmCancelBtn'),
       confirmOkBtn: document.getElementById('confirmOkBtn'),
+      toastContainer: document.getElementById('toastContainer'),
+      speedBtns: document.querySelectorAll('.speed-btn')
     };
 
     const ctx = els.canvas.getContext('2d');
 
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.mastered40)) {
+          state.mastered40Set = new Set(parsed.mastered40);
+        }
+        if (Array.isArray(parsed.masteredTravel)) {
+          state.masteredTravelSet = new Set(parsed.masteredTravel);
+        }
+        if (Array.isArray(parsed.customItems)) {
+          state.customItems = parsed.customItems;
+        }
+        if (parsed.homophoneOverrides && typeof parsed.homophoneOverrides === 'object') {
+          state.homophoneOverrides = parsed.homophoneOverrides;
+        }
+      } catch (err) {
+        console.warn('讀取本地存檔失敗:', err);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        const data = {
+          mastered40: [...state.mastered40Set],
+          masteredTravel: [...state.masteredTravelSet],
+          customItems: state.customItems,
+          homophoneOverrides: state.homophoneOverrides
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (err) {
+        console.warn('寫入本地存檔失敗:', err);
+      }
+    }
+
     /**
      * =========================================================================
-     * 5. 輕量提示 (Toast)、語音朗讀與 Gemini AI 雙向翻譯
+     * 5. 輕量提示 (Toast)、雙引擎韓語發音 (Web Speech + Gemini TTS) 與三層雙向翻譯
      * =========================================================================
      */
     let toastTimer = null;
     function showToast(message) {
+      if (!els.toastContainer) return;
       els.toastContainer.innerHTML = '';
       const div = document.createElement('div');
       div.className = 'toast-enter bg-ink/90 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm whitespace-nowrap';
@@ -1286,41 +1228,226 @@
       els.toastContainer.appendChild(div);
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        els.toastContainer.innerHTML = '';
+        if (els.toastContainer) els.toastContainer.innerHTML = '';
       }, 2500);
     }
 
-    function speakKorean(text) {
+    // PCM16 轉 WAV 播放工具（供 Gemini TTS 韓語語音備援使用）
+    const ttsAudioCache = new Map();
+    let currentTtsAudio = null;
+
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate = 24000) {
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+      const blockAlign = (numChannels * bitsPerSample) / 8;
+      const dataSize = pcm16.byteLength;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const pcmBytes = new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength);
+      new Uint8Array(buffer, 44).set(pcmBytes);
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function playGeminiKoreanTTS(text) {
+      if (currentTtsAudio) {
+        currentTtsAudio.pause();
+        currentTtsAudio = null;
+      }
+
+      let audioUrl = ttsAudioCache.get(text);
+      if (!audioUrl) {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{
+            parts: [{ text: `Pronounce this Korean naturally and clearly: ${text}` }]
+          }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" }
+              }
+            }
+          },
+          model: "gemini-2.5-flash-preview-tts"
+        };
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6500);
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
+          const result = await response.json();
+          const part = result?.candidates?.[0]?.content?.parts?.[0];
+          const audioData = part?.inlineData?.data;
+          const mimeType = part?.inlineData?.mimeType || '';
+          if (!audioData) throw new Error('No audio inlineData');
+
+          const rateMatch = mimeType.match(/rate=(\d+)/);
+          const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+          const pcmBuffer = base64ToArrayBuffer(audioData);
+          const pcm16 = new Int16Array(pcmBuffer);
+          const wavBlob = pcmToWav(pcm16, sampleRate);
+          audioUrl = URL.createObjectURL(wavBlob);
+          ttsAudioCache.set(text, audioUrl);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const audio = new Audio(audioUrl);
+      audio.playbackRate = state.speechRate;
+      currentTtsAudio = audio;
+      await audio.play();
+    }
+
+    function setButtonSpeakingState(btnEl, isSpeaking) {
+      if (!btnEl) return;
+      if (isSpeaking) {
+        if (!btnEl.dataset.origHtml) {
+          btnEl.dataset.origHtml = btnEl.innerHTML;
+        }
+        btnEl.classList.add('ring-2', 'ring-coralHan', 'opacity-90');
+      } else {
+        btnEl.classList.remove('ring-2', 'ring-coralHan', 'opacity-90');
+        if (btnEl.dataset.origHtml) {
+          btnEl.innerHTML = btnEl.dataset.origHtml;
+        }
+      }
+    }
+
+    async function speakKorean(text, btnEl = null) {
       if (!text || !text.trim()) {
         showToast('請先輸入韓文內容');
         return;
       }
-      try {
-        if (!('speechSynthesis' in window)) {
-          showToast('您的瀏覽器不支援語音朗讀功能');
-          return;
+      const cleanText = text.trim();
+      setButtonSpeakingState(btnEl, true);
+
+      // 若已快取 Gemini TTS 音檔，直接秒速播放
+      if (ttsAudioCache.has(cleanText)) {
+        try {
+          await playGeminiKoreanTTS(cleanText);
+        } catch (_) {
+          // 忽略並繼續嘗試瀏覽器語音
+        } finally {
+          setTimeout(() => setButtonSpeakingState(btnEl, false), 500);
         }
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'ko-KR';
-        utterance.rate = state.speechRate;
-        utterance.pitch = 1.0;
+        return;
+      }
 
-        const voices = window.speechSynthesis.getVoices();
-        const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
-        if (koVoice) utterance.voice = koVoice;
+      let webSpeechStarted = false;
+      let fallbackTriggered = false;
 
-        utterance.onerror = () => {
-          showToast('語音播放失敗，請確認裝置音量或韓語語音包設定');
-        };
-        window.speechSynthesis.speak(utterance);
+      const triggerCloudFallback = async () => {
+        if (fallbackTriggered) return;
+        fallbackTriggered = true;
+        try {
+          await playGeminiKoreanTTS(cleanText);
+        } catch (err) {
+          console.warn('雲端與本機語音皆無法播放:', err);
+          showToast('請開啟裝置媒體音量，或檢查網路連線以播放韓語發音');
+        } finally {
+          setTimeout(() => setButtonSpeakingState(btnEl, false), 600);
+        }
+      };
+
+      try {
+        if ('speechSynthesis' in window) {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+            await new Promise((r) => setTimeout(r, 60));
+          }
+
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.lang = 'ko-KR';
+          utterance.rate = state.speechRate;
+          utterance.pitch = 1.0;
+
+          const voices = window.speechSynthesis.getVoices();
+          const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+          if (koVoice) utterance.voice = koVoice;
+
+          // 若 450ms 內本機語音未啟動（例如手機未裝韓語語音包或 iframe 限制），自動無縫切換雲端 TTS
+          const watchdog = setTimeout(() => {
+            if (!webSpeechStarted) {
+              try { window.speechSynthesis.cancel(); } catch (_) {}
+              triggerCloudFallback();
+            }
+          }, 450);
+
+          utterance.onstart = () => {
+            webSpeechStarted = true;
+            clearTimeout(watchdog);
+          };
+
+          utterance.onend = () => {
+            clearTimeout(watchdog);
+            setButtonSpeakingState(btnEl, false);
+          };
+
+          utterance.onerror = () => {
+            clearTimeout(watchdog);
+            if (!webSpeechStarted) {
+              triggerCloudFallback();
+            } else {
+              setButtonSpeakingState(btnEl, false);
+            }
+          };
+
+          window.speechSynthesis.speak(utterance);
+        } else {
+          await triggerCloudFallback();
+        }
       } catch (err) {
-        console.error('語音播放錯誤:', err);
-        showToast('無法播放語音');
+        console.warn('Web Speech API 異常，切換雲端語音:', err);
+        await triggerCloudFallback();
       }
     }
 
-    // 指數退避呼叫 Gemini API 進行結構化翻譯與台灣中文諧音生成
+    // 第一層：Gemini API 智慧雙向翻譯（附 5.5 秒逾時控制）
     async function callGeminiTranslation(direction, sourceText) {
       const apiKey = "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -1351,40 +1478,82 @@
         }
       };
 
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            // 400/401/403/404 等用戶端錯誤無需重複重試，直接交由備援引擎處理
-            if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-              throw new Error(`HTTP_${response.status}_NO_RETRY`);
-            }
-            throw new Error(`HTTP ${response.status}`);
-          }
-          const data = await response.json();
-          const parts = data?.candidates?.[0]?.content?.parts || [];
-          const textPart = parts.find((p) => typeof p.text === 'string' && !p.thought) || parts[0];
-          const rawText = textPart?.text;
-          if (!rawText) throw new Error('Empty AI response');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5500);
 
-          // 清除可能出現的 Markdown JSON 標記後解析
-          const cleanedJson = rawText
-            .replace(/^```(?:json)?\s*/i, '')
-            .replace(/```\s*$/, '')
-            .trim();
-          return JSON.parse(cleanedJson);
-        } catch (err) {
-          const isNoRetry = String(err?.message || '').includes('NO_RETRY');
-          if (!isNoRetry && attempt < delays.length) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
-          } else {
-            throw err;
-          }
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP_${response.status}`);
+        }
+        const data = await response.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const textPart = parts.find((p) => typeof p.text === 'string' && !p.thought) || parts[0];
+        const rawText = textPart?.text;
+        if (!rawText) throw new Error('Empty AI response');
+
+        const cleanedJson = rawText
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/```\s*$/, '')
+          .trim();
+        return JSON.parse(cleanedJson);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    // 第二層：公開雙語雲端備援翻譯（單檔本機開啟也能任意翻譯）
+    async function callPublicTranslationFallback(direction, sourceText) {
+      const langPair = direction === 'ko2zh' ? 'ko|zh-TW' : 'zh-TW|ko';
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(sourceText)}&langpair=${encodeURIComponent(langPair)}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Fallback HTTP ${res.status}`);
+        const json = await res.json();
+        const translated = (json?.responseData?.translatedText || '').trim();
+        if (!translated || translated.toUpperCase().includes('MYMEMORY WARNING')) {
+          throw new Error('Invalid fallback translation');
+        }
+        if (direction === 'ko2zh') {
+          const auto = convertHangulToRomajiAndHomophone(sourceText);
+          return {
+            korean: sourceText,
+            meaning: translated,
+            homophone: auto.homophone,
+            romaji: auto.romaji
+          };
+        } else {
+          const auto = convertHangulToRomajiAndHomophone(translated);
+          return {
+            korean: translated,
+            meaning: sourceText,
+            homophone: auto.homophone,
+            romaji: auto.romaji
+          };
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    // 統一三層雙向翻譯入口
+    async function smartTranslate(direction, sourceText) {
+      try {
+        return await callGeminiTranslation(direction, sourceText);
+      } catch (_) {
+        try {
+          return await callPublicTranslationFallback(direction, sourceText);
+        } catch (__) {
+          const local = offlineTranslate(direction, sourceText);
+          if (local) return local;
+          throw new Error('ALL_TRANSLATION_LAYERS_UNAVAILABLE');
         }
       }
     }
@@ -2048,7 +2217,7 @@
       showToast('已重新依韓文產生諧音，您可繼續微調');
     });
 
-    // 執行「韓文 ➔ 翻中文」翻譯（支援 AI + 內建詞庫備援）
+    // 執行「韓文 ➔ 翻中文」翻譯（三層智慧雙向引擎）
     async function runKoToZhTranslation(silentIfEmpty = false) {
       const koText = els.modalKoreanInput.value.trim();
       if (!koText) {
@@ -2058,27 +2227,18 @@
         }
         return false;
       }
-      els.aiLoadingText.textContent = '正在翻譯繁體中文並優化台灣諧音...';
+      els.aiLoadingText.textContent = '正在翻譯繁體中文並產生台灣諧音...';
       els.aiLoadingBanner.classList.remove('hidden');
       els.aiKoToZhBtn.disabled = true;
 
       try {
-        const res = await callGeminiTranslation('ko2zh', koText);
+        const res = await smartTranslate('ko2zh', koText);
         if (res.meaning) els.modalMeaningInput.value = res.meaning;
         if (res.homophone) els.modalHomophoneInput.value = res.homophone;
         if (res.romaji) els.modalRomajiInput.value = res.romaji;
         showToast('翻譯完成！您可自由微調諧音欄位');
         return true;
       } catch (err) {
-        console.warn('雲端 AI 翻譯切換至離線詞庫備援:', err);
-        const fallback = offlineTranslate('ko2zh', koText);
-        if (fallback) {
-          els.modalMeaningInput.value = fallback.meaning;
-          els.modalHomophoneInput.value = fallback.homophone;
-          els.modalRomajiInput.value = fallback.romaji;
-          showToast('已完成常用詞句翻譯並產生諧音！');
-          return true;
-        }
         const auto = convertHangulToRomajiAndHomophone(koText);
         if (!els.modalHomophoneInput.value.trim()) els.modalHomophoneInput.value = auto.homophone;
         if (!els.modalRomajiInput.value.trim()) els.modalRomajiInput.value = auto.romaji;
@@ -2091,7 +2251,7 @@
       }
     }
 
-    // 執行「中文 ➔ 翻韓文」翻譯（支援 AI + 內建詞庫備援）
+    // 執行「中文 ➔ 翻韓文」翻譯（三層智慧雙向引擎）
     async function runZhToKoTranslation(silentIfEmpty = false) {
       const zhText = els.modalZhSourceInput.value.trim();
       if (!zhText) {
@@ -2106,7 +2266,7 @@
       els.aiZhToKoBtn.disabled = true;
 
       try {
-        const res = await callGeminiTranslation('zh2ko', zhText);
+        const res = await smartTranslate('zh2ko', zhText);
         if (res.korean) els.modalKoreanResultInput.value = res.korean;
         els.modalMeaningInput.value = res.meaning || zhText;
         if (res.homophone) els.modalHomophoneInput.value = res.homophone;
@@ -2114,18 +2274,8 @@
         showToast('翻譯完成！您可自由修改諧音或韓文');
         return true;
       } catch (err) {
-        console.warn('雲端 AI 中文翻韓文切換至離線詞庫備援:', err);
-        const fallback = offlineTranslate('zh2ko', zhText);
-        if (fallback) {
-          els.modalKoreanResultInput.value = fallback.korean;
-          els.modalMeaningInput.value = fallback.meaning;
-          els.modalHomophoneInput.value = fallback.homophone;
-          els.modalRomajiInput.value = fallback.romaji;
-          showToast('已完成常用詞句韓文翻譯並產生諧音！');
-          return true;
-        }
         els.modalMeaningInput.value = zhText;
-        showToast('暫無法連線雲端翻譯，請於下方手動填入韓文');
+        showToast('目前為離線狀態，請於下方手動填入韓文');
         els.modalKoreanResultInput.focus();
         return false;
       } finally {
@@ -2415,8 +2565,8 @@
     els.cancelModalBtn.addEventListener('click', closeCustomModal);
     els.dirKoToZhBtn.addEventListener('click', () => setModalDirection('ko2zh'));
     els.dirZhToKoBtn.addEventListener('click', () => setModalDirection('zh2ko'));
-    els.previewModalKoBtn.addEventListener('click', () => speakKorean(els.modalKoreanInput.value));
-    els.previewModalKoResultBtn.addEventListener('click', () => speakKorean(els.modalKoreanResultInput.value));
+    els.previewModalKoBtn.addEventListener('click', () => speakKorean(els.modalKoreanInput.value, els.previewModalKoBtn));
+    els.previewModalKoResultBtn.addEventListener('click', () => speakKorean(els.modalKoreanResultInput.value, els.previewModalKoResultBtn));
 
     // 主模式切換
     els.modeBtn40.addEventListener('click', () => {
@@ -2484,18 +2634,18 @@
     });
 
     // 語音發音按鈕
-    els.speak40Btn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].speak));
-    els.speakExampleBtn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].example.word));
+    els.speak40Btn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].speak, els.speak40Btn));
+    els.speakExampleBtn.addEventListener('click', () => speakKorean(ALL_40_ITEMS[state.current40Index].example.word, els.speakExampleBtn));
     els.speakTravelFullBtn.addEventListener('click', () => {
       const allItems = getAllTravelAndCustomItems();
       const item = allItems[state.currentTravelIndex];
-      if (item) speakKorean(item.korean);
+      if (item) speakKorean(item.korean, els.speakTravelFullBtn);
     });
     els.speakSingleCharBtn.addEventListener('click', () => {
       const allItems = getAllTravelAndCustomItems();
       const item = allItems[state.currentTravelIndex];
       const ch = item?.hangulChars?.[state.travelCharIndex];
-      if (ch) speakKorean(ch);
+      if (ch) speakKorean(ch, els.speakSingleCharBtn);
     });
 
     // 語速切換
@@ -2651,20 +2801,37 @@
     // 視窗縮放時重新計算畫布
     window.addEventListener('resize', updateCanvasLayout);
 
-    // 啟動應用程式
-    window.addEventListener('load', () => {
-      loadProgress();
-      renderMainModeTabs();
-      updateProgressUI();
-      renderSubTabs();
-      renderItemList();
-      renderDetailCard();
-      updateCanvasLayout();
+    // 啟動應用程式（支援即時啟動與 DOMContentLoaded / load，確保在任何預覽環境都能正常運作）
+    let appInitialized = false;
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+      try {
+        loadProgress();
+        renderMainModeTabs();
+        updateProgressUI();
+        renderSubTabs();
+        renderItemList();
+        renderDetailCard();
+        updateCanvasLayout();
 
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.getVoices();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+          };
+        }
+      } catch (err) {
+        console.error('應用程式初始化失敗:', err);
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
   </script>
 </body>
 </html>
